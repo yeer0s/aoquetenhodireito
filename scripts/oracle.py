@@ -167,7 +167,37 @@ BLIND_SPOTS = [
     "escala de equivalencia da condicao de recursos (DL n.o 70/2010) nao esta capturada. "
     "Para desemprego a partir de 31-12-2026 foi revogado pelo DL n.o 166/2026; a "
     "majoracao por desemprego da PSU (art. 27.o desse decreto-lei) e indicada na saida, "
-    "nao calculada. Sem --data-desemprego a saida nao distingue os dois casos.",
+    "nao calculada. Sem --data-desemprego, um caso corrido a partir de 31-12-2026 cuja "
+    "resposta dependa do subsidio social PEDE a data: o motor nao a adivinha.",
+
+    "Desemprego anterior a 31-12-2026 com pedido feito, ou ainda pendente, depois dessa "
+    "data: o art. 61.o n.o 2 do DL n.o 166/2026 so fala em titulares do subsidio social. O "
+    "motor nao decide se um requerente ainda sem decisao esta abrangido.",
+
+    "Subsidio de desemprego que se esgota depois de 31-12-2026, por desemprego anterior: o "
+    "motor nao decide que prestacao se segue (o subsidio social subsequente foi revogado; o "
+    "art. 27.o n.o 1 do DL n.o 166/2026 fala em ter esgotado os periodos de concessao).",
+
+    "Quem recebe o subsidio social a 31-12-2026, volta a trabalhar e perde esse emprego: o "
+    "art. 61.o n.o 2 do DL n.o 166/2026 garante a continuidade ate ao termo do periodo de "
+    "concessao, e nao diz o que acontece a esse periodo depois da retoma. O motor nao decide.",
+
+    "O art. 27.o n.o 5 do DL n.o 166/2026 manda aplicar o art. 23.o do DL n.o 220/2006 aos "
+    "dias de registo 'referidos nos n.os 2 e 3', mas o n.o 2 nao refere dias nenhuns; e "
+    "esse art. 23.o nao esta capturado. A saida nao menciona o n.o 5.",
+
+    "O montante e a duracao da PSU (arts. 25.o e 30.o do DL n.o 166/2026) nao estao "
+    "capturados nem sao calculados.",
+
+    "A nova redaccao do art. 28.o-A n.o 5 do DL n.o 220/2006 (DL n.o 166/2026, art. 49.o: "
+    "manutencao da majoracao quando o conjuge deixa de ser titular do subsidio) nao esta "
+    "reflectida no motor nem na saida.",
+
+    "O texto para desemprego anterior a 31-12-2026 diz que a PSU tem condicao de recursos; "
+    "o texto novo nao o diz. O art. 27.o do DL n.o 166/2026, o que esta capturado, nao "
+    "enuncia essa condicao: diz que a majoracao e a diferenca entre 80 % do IAS e o montante "
+    "global da PSU (n.o 1) e que nao ha majoracao quando esse montante e igual ou superior "
+    "a 80 % do IAS (n.o 2).",
 
     "As constantes (IAS, RMMG) mudam todos os anos. sweep.py falha quando o ano das "
     "constantes fica para tras do ano do sistema, mas isso deteta a passagem do ano - "

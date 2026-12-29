@@ -81,7 +81,22 @@ responsabilidade são o mesmo facto visto de dois lados.
 - O **subsídio social de desemprego** é porta de recusa: a escala de equivalência
   da condição de recursos (DL n.º 70/2010) não está capturada. O DL n.º 166/2026
   revogou-o com efeitos a 31 de dezembro de 2026; a prestação social única (PSU) que a
-  saída indica para desemprego a partir dessa data também não é calculada.
+  saída indica para desemprego a partir dessa data também não é calculada: o montante e a
+  duração dela (arts. 25.º e 30.º desse decreto-lei) não estão capturados. Se **não
+  declarar a data** do desemprego, um caso corrido a partir desse dia cuja resposta dependa
+  do subsídio social pede-a; o programa não a adivinha.
+- **Transição de 31 de dezembro de 2026 — o programa não decide** três situações: desemprego
+  anterior com pedido feito, ou ainda pendente, depois dessa data (o art. 61.º n.º 2 do DL
+  n.º 166/2026 só fala em titulares); subsídio de desemprego que se esgota depois dessa
+  data, por desemprego anterior; e quem recebe o subsídio social nessa data, volta a
+  trabalhar e perde esse emprego.
+- **Art. 27.º do DL n.º 166/2026:** o n.º 5 remete para dias referidos nos «n.os 2 e 3», mas
+  o n.º 2 não refere dias, e o art. 23.º do DL n.º 220/2006, que ele manda aplicar, não está
+  capturado. O texto para desemprego anterior a 31 de dezembro de 2026 diz que a PSU tem
+  condição de recursos; o texto novo não o diz, porque o art. 27.º não enuncia essa
+  condição.
+- A nova redacção do **art. 28.º-A n.º 5** do DL n.º 220/2006 (dada pelo art. 49.º do DL n.º
+  166/2026) não está refletida no programa.
 - O texto legal em `assets/law/` vem do **Diário da República** (versão
   consolidada), mas uma captura tem **data**. A lei muda.
 - O **IAS** e a **RMMG** mudam todos os anos. O gate falha quando ficam para trás
@@ -153,8 +168,19 @@ years you enter; undeclared, the duration may be **shorter** than calculated.
 N.º 5 is **not modelled** (it can only lengthen); nor is art. 36.º n.º 5 (days
 deducted for a late claim), which can shorten. The social unemployment benefit is a refusal gate; DL 166/2026 revoked
 it with effect from 31 December 2026, and the PSU the output points to from that date is not
-computed either. IAS and RMMG change
-annually. No test case comes from a real Social Security decision.
+computed either: its amount and duration (arts. 25.º and 30.º of that decree-law) are not
+captured. If you **do not declare the date** of unemployment, a case run on or after that day
+whose answer depends on the social benefit asks for it; the program does not guess. IAS and
+RMMG change annually. No test case comes from a real Social Security decision.
+
+The program does **not decide**: earlier unemployment with a claim made, or still pending,
+after 31 December 2026 (art. 61.º n.º 2 of DL 166/2026 speaks only of *titulares*, current
+holders); an unemployment benefit that runs out after that date, for earlier unemployment; or
+someone receiving the social benefit on that date who works again and then loses the job. Art.
+27.º n.º 5 of DL 166/2026 refers to day counts in "n.os 2 e 3", but n.º 2 has none, and art.
+23.º of DL 220/2006, which it applies, is not captured. The new wording of art. 28.º-A n.º 5 of
+DL 220/2006 is not reflected. The text for unemployment before 31 December 2026 calls the PSU
+means-tested; the new text does not, because art. 27.º does not state that condition.
 
 ### 5. No warranty
 

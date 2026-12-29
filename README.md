@@ -82,7 +82,7 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | `--atinge-rmmg` | add it if the monthly pay behind R was at least the minimum wage (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | whether you received unemployment benefit before (art. 37.º n.º 3); `sim` needs `--meses-apos-anterior` and `--anos-apos-anterior` |
 | `--facto CHAVE` | declares a refusal fact; `--recusas` lists the keys |
-| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year, and from 2026-12-31 on says the social benefit was revoked |
+| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year, and from 2026-12-31 on says the social benefit was revoked. If you leave it out in a run on or after that day, any answer that depends on the social benefit asks for it |
 | `--caso FILE.json` | the whole case as JSON instead of options (it cannot be mixed with them) |
 
 Your real figures are in Segurança Social Direta. `python scripts/desemprego.py --help`
@@ -163,8 +163,10 @@ unemployment. The qualifying periods, amounts and durations of the
 contribution-based benefit this tool computes are not changed. The output already
 warns about this, and a check fails if it stops. **Declare the date**
 (`--data-desemprego`): from 2026-12-31 on, the output says the social benefit was
-revoked and points to the PSU uplift and its conditions instead. The tool does not
-compute the PSU.
+revoked and points to the PSU uplift and its conditions instead. **Without a date**, a
+run on or after that day does not guess: where the answer depends on the social
+benefit, the output asks for the date and says why. Everything else is unchanged. The
+tool does not compute the PSU.
 
 ## What it refuses to compute
 
@@ -221,7 +223,8 @@ python scripts/offline_audit.py            # static proof: no import/call path t
   not modelled; when the career years are omitted, say it can be **longer** instead
   of calling it an upper bound; never promise an amount; always state that entitlement assumes
   involuntary unemployment under art. 9.º; always explain the art. 28.º n.º 4 window for R; always route a failed qualifying period
-  to the social benefit; always warn that art. 36.º n.º 1 counts from the **claim
+  to the social benefit or, from 2026-12-31, to the PSU uplift, asking for the date when
+  it is missing; always warn that art. 36.º n.º 1 counts from the **claim
   date**, not the job-loss date; declaring a previous benefit **never lengthens**
   the duration, and shortens it where art. 37.º n.º 3 says so. Each has a mutant
   proving the check bites.

@@ -69,7 +69,7 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | `--atinge-rmmg` | junte-a se as remunerações mensais por trás de R atingiam o salário mínimo (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | se já recebeu prestações de desemprego (art. 37.º n.º 3); `sim` exige `--meses-apos-anterior` e `--anos-apos-anterior` |
 | `--facto CHAVE` | declara um facto de recusa; `--recusas` lista as chaves |
-| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano e, a partir de 2026-12-31, diz que o subsídio social foi revogado |
+| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano e, a partir de 2026-12-31, diz que o subsídio social foi revogado. Se a omitir numa corrida desse dia em diante, uma resposta que dependa do subsídio social pede-a |
 | `--caso FICHEIRO.json` | o caso inteiro em JSON, em vez das opções (não se pode misturar com elas) |
 
 Os seus números reais estão na Segurança Social Direta. A lista completa está em
@@ -151,7 +151,9 @@ desemprego. Os prazos de garantia, montantes e períodos do subsídio de desempr
 que esta ferramenta calcula não mudam. A saída já avisa, e há uma verificação que
 falha se deixar de avisar. **Declare a data** (`--data-desemprego`): a partir de
 2026-12-31 a saída diz que o subsídio social foi revogado e aponta antes a majoração da
-PSU, com as condições dela. A ferramenta não calcula a PSU.
+PSU, com as condições dela. **Sem data**, uma corrida desse dia em diante não adivinha:
+onde a resposta depende do subsídio social, a saída pede a data e diz porquê. O resto não
+muda. A ferramenta não calcula a PSU.
 
 ## O que se recusa a calcular
 
@@ -205,8 +207,8 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   pode ser **maior** pelo art. 37.º n.º 5, que não é modelado; sem os
   anos de carreira, dizer que pode ser **maior** em vez de lhe chamar limite
   superior; nunca prometer um montante; declarar sempre que a estimativa assume desemprego involuntário nos termos do art. 9.º; explicar sempre a janela
-  de R do art. 28.º n.º 4; encaminhar sempre para o subsídio social quem falha o
-  prazo; avisar sempre que o art. 36.º n.º 1 conta desde o **requerimento**;
+  de R do art. 28.º n.º 4; encaminhar sempre quem falha o prazo para o subsídio
+  social ou, desde 2026-12-31, para a majoração da PSU, pedindo a data se faltar; avisar sempre que o art. 36.º n.º 1 conta desde o **requerimento**;
   declarar uma prestação anterior **nunca alonga** a duração, e encurta-a quando o
   art. 37.º n.º 3 o manda. Cada um tem um mutante que prova que a verificação morde.
 

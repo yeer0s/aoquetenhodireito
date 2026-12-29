@@ -435,10 +435,22 @@ RECUSAS_POR_CHAVE = {r[0]: r for r in RECUSAS}
 #
 # O art. 62.o al. j) do DL 166/2026 revoga os n.os 2 a 4 do art. 22.o e os arts. 24.o,
 # 30.o, 31.o e 38.o do DL 220/2006; o art. 63.o fixa os efeitos a 31-12-2026 (ver
-# assets/law/dl-166-2026.md). E a data do DESEMPREGO declarada que decide, e so ela:
-# nada disto depende do ano das constantes nem do dia de hoje. Um caso anterior, ou
-# sem data, recebe o texto de sempre.
+# assets/law/dl-166-2026.md). Quando ha data do DESEMPREGO declarada e ela que decide, e
+# so ela: nada disto depende do ano das constantes nem do dia de hoje. Um caso anterior
+# recebe o texto de sempre.
+#
+# SEM data, o dia da corrida so decide se a pergunta tem de ser feita: ate a vespera o
+# texto e o de sempre; desse dia em diante o desemprego pode ser anterior ou nao, e a
+# saida pede a data em vez de presumir uma.
 FIM_SUBSIDIO_SOCIAL = _dt.date(2026, 12, 31)
+
+
+def regime_social(data_desemprego, hoje):
+    """Devolve "vigente", "revogado" ou "sem_data" (falta a data de que a resposta depende)."""
+    if data_desemprego is not None:
+        return "revogado" if data_desemprego >= FIM_SUBSIDIO_SOCIAL else "vigente"
+    return "sem_data" if hoje >= FIM_SUBSIDIO_SOCIAL else "vigente"
+
 
 SOCIAL_REVOGADO = (
     "O subsidio social de desemprego foi REVOGADO pelo Decreto-Lei n.o 166/2026 "
@@ -470,6 +482,28 @@ RECUSA_SOCIAL_REVOGADO = (
     RECUSAS_POR_CHAVE["condicao_de_recursos"][1],
     SOCIAL_REVOGADO + PSU_DESEMPREGO,
     "62.o al. j) do Decreto-Lei n.o 166/2026")
+
+# Nao diz que o desemprego e posterior ao fim do subsidio social: nao se sabe.
+SOCIAL_SEM_DATA = (
+    "FALTA A DATA DO DESEMPREGO, e a resposta sobre o subsidio social de desemprego "
+    "depende dela: o Decreto-Lei n.o 166/2026 REVOGOU esse subsidio (art. 62.o al. j)), "
+    "com efeitos a 31-12-2026 (art. 63.o). Este motor nao presume a data: declare-a "
+    "(--data-desemprego AAAA-MM-DD, ou data_desemprego no JSON do caso) para ter a "
+    "resposta do seu caso. A quem ja e titular desse subsidio, o art. 61.o n.o 2 do mesmo "
+    "decreto-lei garante a continuidade ate ao termo do periodo de concessao. Para "
+    "desemprego a partir de 31-12-2026 a via e outra. ")
+
+RECUSA_SOCIAL_SEM_DATA = (
+    "condicao_de_recursos",
+    RECUSAS_POR_CHAVE["condicao_de_recursos"][1],
+    SOCIAL_SEM_DATA + PSU_DESEMPREGO,
+    "62.o al. j) do Decreto-Lei n.o 166/2026")
+
+# O que muda na saida fora do regime "vigente": (texto, porta de recusa).
+SOCIAL_FORA_DE_VIGOR = {
+    "revogado": (SOCIAL_REVOGADO + PSU_DESEMPREGO, RECUSA_SOCIAL_REVOGADO),
+    "sem_data": (SOCIAL_SEM_DATA + PSU_DESEMPREGO, RECUSA_SOCIAL_SEM_DATA),
+}
 
 
 # ----------------------------------------------------------------------- motor
@@ -552,13 +586,14 @@ def analisar(caso, const=None, hoje=None):
                       "e %s. Os montantes mostrados podem estar errados - actualize o "
                       "programa ou confirme na Seguranca Social." % (ano_const, outro_ano))
 
-    social_revogado = data_desemprego is not None and data_desemprego >= FIM_SUBSIDIO_SOCIAL
+    # None enquanto o subsidio social vigora para este caso.
+    social_fora = SOCIAL_FORA_DE_VIGOR.get(regime_social(data_desemprego, hoje))
 
     for chave in sorted(factos):
         if factos[chave]:
             r = RECUSAS_POR_CHAVE[chave]
-            if social_revogado and chave == "condicao_de_recursos":
-                r = RECUSA_SOCIAL_REVOGADO
+            if social_fora and chave == "condicao_de_recursos":
+                r = social_fora[1]
             recusas.append({"chave": r[0], "facto": r[1], "porque": r[2], "artigo": r[3]})
 
     out = {"algorithm_version": ALGORITHM_VERSION,
@@ -575,7 +610,7 @@ def analisar(caso, const=None, hoje=None):
             "cita o artigo que a obriga. Contacte a Seguranca Social (300 502 502) ou o "
             "seu centro de emprego.")
         # O limiar do art. 24.o n.o 2 so e indicativo enquanto o artigo existe.
-        if not social_revogado and any(r["chave"] == "condicao_de_recursos" for r in recusas):
+        if not social_fora and any(r["chave"] == "condicao_de_recursos" for r in recusas):
             out["indicativo_condicao_de_recursos"] = (
                 "A titulo meramente indicativo: o art. 24.o n.o 2 fixa o limiar em 80 %% "
                 "do IAS, ou seja %.2f EUR por mes de rendimento do agregado - MAS a "
@@ -595,12 +630,12 @@ def analisar(caso, const=None, hoje=None):
         "nota": "360 dias de trabalho por conta de outrem com registo de remuneracoes "
                 "nos 24 meses imediatamente anteriores a data do desemprego.",
     }
-    if not cumpre and social_revogado:
+    if not cumpre and social_fora:
         out["estado"] = "NAO_CUMPRE_PRAZO_DE_GARANTIA"
         out["o_que_isto_significa"] = (
             "Com %d dias nos ultimos 24 meses NAO cumpre o prazo de garantia de 360 dias "
             "do art. 22.o n.o 1, pelo que nao ha direito ao subsidio de desemprego. "
-            "NAO PARE AQUI. ATENCAO: " % dias + SOCIAL_REVOGADO + PSU_DESEMPREGO)
+            "NAO PARE AQUI. ATENCAO: " % dias + social_fora[0])
         return _rodape(out)
     if not cumpre:
         out["estado"] = "NAO_CUMPRE_PRAZO_DE_GARANTIA"
@@ -641,13 +676,18 @@ def analisar(caso, const=None, hoje=None):
     # foi declarado. Com prestacao anterior contam os anos posteriores, sempre declarados.
     sem_anos = (caso.get("anos_carreira_ultimos_20") is None
                 and c["regra"] not in ("n3", "n3+n4"))
+    # O n.o 4 manda somar os anos da prestacao anterior e, sem o total dos ultimos 20, nao
+    # foram somados: um zero so diz respeito aos anos posteriores, nao e o resultado.
+    n4_sem_total = (caso.get("anos_carreira_ultimos_20") is None
+                    and c["regra"] == "n3+n4" and acresc == 0)
+    nao_calculado = sem_anos or n4_sem_total
     out["duracao"] = {
         "dias_base": base,
         "artigo_base": "37.o n.o 1 al. %s" % alinea,
         # None (null no JSON) = nao calculado; 0 = calculado e igual a zero.
-        "acrescimo_dias": None if sem_anos else acresc,
+        "acrescimo_dias": None if nao_calculado else acresc,
         "artigo_acrescimo": "37.o n.o 2 al. %s" % alm,
-        "quinquenios_contados": None if sem_anos else quinq,
+        "quinquenios_contados": None if nao_calculado else quinq,
         "dias_total": base + acresc,
         "meses_aproximados": round((base + acresc) / 30.0, 1),
         "regra_art_37_3": c["regra"],
@@ -658,10 +698,7 @@ def analisar(caso, const=None, hoje=None):
 
     if sem_anos:
         frase_acresc = "sem acrescimo: anos de carreira nao declarados; pode ser MAIOR"
-    elif (caso.get("anos_carreira_ultimos_20") is None and c["regra"] == "n3+n4"
-          and acresc == 0):
-        # O n.o 4 manda somar os anos da prestacao anterior e, sem o total, nao foram
-        # somados: o zero so diz respeito aos anos posteriores.
+    elif n4_sem_total:
         frase_acresc = ("sem acrescimo pelos anos posteriores a prestacao anterior (menos "
                         "de cinco); os anos do n.o 4 nao foram somados porque nao declarou "
                         "o total dos ultimos 20; pode ser MAIOR")
@@ -837,8 +874,11 @@ def _render(out):
             L.append("  . " + s)
         L.append("  . base:      %3d dias  (art. %s)" % (d["dias_base"], d["artigo_base"]))
         if d["acrescimo_dias"] is None:
-            L.append("  . acrescimo: NAO CALCULADO  (art. %s: anos de carreira nao "
-                     "declarados, --anos-carreira-20)" % d["artigo_acrescimo"])
+            # No n.o 4 os anos posteriores foram declarados: o que falta e o total.
+            falta = ("total de anos dos ultimos 20 nao declarado"
+                     if d["regra_art_37_3"] == "n3+n4" else "anos de carreira nao declarados")
+            L.append("  . acrescimo: NAO CALCULADO  (art. %s: %s, --anos-carreira-20)"
+                     % (d["artigo_acrescimo"], falta))
         else:
             L.append("  . acrescimo: %3d dias  (art. %s, %d quinquenios)"
                      % (d["acrescimo_dias"], d["artigo_acrescimo"], d["quinquenios_contados"]))
@@ -865,7 +905,7 @@ def _render(out):
     return "\n".join(L)
 
 
-def main(argv=None):
+def main(argv=None, hoje=None):
     p = argparse.ArgumentParser(
         description="aoquetenhodireito - estimativa de subsidio de desemprego (Portugal)")
     p.add_argument("--caso", help="ficheiro JSON com o caso completo. NAO pode ser "
@@ -880,7 +920,9 @@ def main(argv=None):
                    help="data do desemprego. Opcional: serve para avisar quando o IAS e "
                         "a RMMG deste programa sao de outro ano e, a partir de "
                         "2026-12-31, para dizer que o subsidio social de desemprego foi "
-                        "revogado (Decreto-Lei n.o 166/2026)")
+                        "revogado (Decreto-Lei n.o 166/2026). Sem ela, um caso corrido "
+                        "desse dia em diante cuja resposta dependa do subsidio social pede "
+                        "a data")
     p.add_argument("--idade", type=int, help="idade a data do desemprego")
     p.add_argument("--dias-trabalho-24m", type=int,
                    help="dias de trabalho por conta de outrem com registo de "
@@ -995,7 +1037,7 @@ def main(argv=None):
                 "--meses-com-registo --remuneracao-total-12m")
 
     try:
-        out = analisar(caso, const)
+        out = analisar(caso, const, hoje=hoje)
     except ValueError as e:
         p.error(str(e))
     print(json.dumps(out, ensure_ascii=False, indent=2) if args.json else _render(out))

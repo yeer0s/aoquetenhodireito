@@ -103,7 +103,9 @@ direito — e há uma verificação que falha se essa saída não encaminhar.
 166/2026 revoga o subsídio social com efeitos a essa data. Pergunte sempre a data e
 declare-a (`--data-desemprego AAAA-MM-DD`): a partir de 2026-12-31 a saída diz que ele
 foi revogado e aponta a majoração por desemprego da prestação social única (PSU, art.
-27.º desse decreto-lei), com as condições do artigo. O motor não calcula a PSU. Para um
+27.º desse decreto-lei), com as condições do artigo. **Sem data**, um caso corrido a partir
+desse dia cuja resposta dependa do subsídio social recebe um pedido da data, e não os
+prazos revogados; o resto da saída não muda. O motor não calcula a PSU. Para um
 desemprego anterior com pedido feito ou ainda pendente depois dessa data, o texto não é
 claro: a saída di-lo, e só a Segurança Social responde.
 
@@ -181,7 +183,8 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   lhe chamar limite superior, e o acréscimo aparece como **não calculado** (`null` no
   JSON), nunca como 0 dias; nunca se promete um valor; declara-se sempre que a estimativa
   **assume desemprego involuntário** nos termos do art. 9.º; explica-se sempre a janela de R do art. 28.º n.º 4; falhar o prazo
-  encaminha para o subsídio social; avisa-se sempre que o art. 36.º n.º 1 conta
+  encaminha para o subsídio social ou, desde 2026-12-31, para a PSU, pedindo a data se
+  faltar; avisa-se sempre que o art. 36.º n.º 1 conta
   desde o **requerimento**, não desde o desemprego; declarar uma prestação
   anterior **nunca alonga** a duração face ao cálculo bruto, e **encurta-a** quando
   o art. 37.º n.º 3 o manda. Cada um tem um mutante em
@@ -220,7 +223,19 @@ foram todos mexidos.
 
 - **Fim do subsídio social (DL n.º 166/2026).** Com `--data-desemprego` a partir de
   2026-12-31, a saída deixa de encaminhar para ele, diz que foi revogado e aponta a
-  majoração por desemprego da PSU. Antes dessa data, ou sem data, a saída é a mesma.
+  majoração por desemprego da PSU. Com uma data anterior, a saída é a mesma.
+- **Sem data, a saída pede-a.** Um caso sem `--data-desemprego` corrido a partir de
+  2026-12-31 deixa de encaminhar para o subsídio social: diz que falta a data, porquê, e
+  aponta a majoração da PSU como a via posterior. Só muda onde a resposta depende do
+  subsídio social (menos de 360 dias e a recusa `condicao_de_recursos`); corrido antes
+  desse dia, nada muda.
+- **Para quem lê o JSON:** `duracao.acrescimo_dias` e `duracao.quinquenios_contados` podem
+  ser `null`, que quer dizer «não calculado»; `0` é um zero calculado. São `null` quando
+  falta o total de anos dos últimos 20 (`anos_carreira_ultimos_20`): sem prestação
+  anterior contada, ou com o art. 37.º n.º 4 aplicado e menos de cinco anos posteriores
+  (antes dava `0`). `dias_total` é sempre um número e não mudou.
+- **Limites novos declarados**, nenhum decidido pelo motor: ver
+  `python scripts/oracle.py --blind-spots` e o `AVISO-FORMAL.md`, secção 4.
 - **Actualizar o IAS e a RMMG é mudar um ficheiro.** Os casos dourados correm contra as
   constantes de 2026, fixas no corpus; `--self-test` prova-o com valores fictícios. O
   IAS e a RMMG de 2027 não estavam publicados a 2026-12-29: as constantes são as de 2026.

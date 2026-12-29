@@ -94,6 +94,31 @@ def _m_fim_do_social_em(ano, mes, dia):
     return aplicar
 
 
+def _m_regime_sem_data(regime, so_no_dia=False):
+    """Fábrica: um caso SEM data deixa de pedir a data. `vigente` volta a oferecer o
+    subsídio social; `revogado` afirma uma data que ninguém declarou. Com `so_no_dia`, só
+    erra a 31-12-2026: a fronteira do dia da corrida um dia tarde."""
+    def aplicar():
+        orig = desemprego.regime_social
+
+        def patched(data, hoje):
+            r = orig(data, hoje)
+            if r != "sem_data" or (so_no_dia and hoje.isoformat() != "2026-12-31"):
+                return r
+            return regime
+        desemprego.regime_social = patched
+        return lambda: setattr(desemprego, "regime_social", orig)
+    return aplicar
+
+
+def m_sem_data_pede_sempre():
+    """Pede a data a um caso sem data corrido ANTES de 31-12-2026, que tem de ficar igual."""
+    orig = desemprego.regime_social
+    desemprego.regime_social = lambda data, hoje: (
+        "sem_data" if data is None else orig(data, hoje))
+    return lambda: setattr(desemprego, "regime_social", orig)
+
+
 def m_sem_aviso_do_requerimento():
     """Deixa de avisar que o art. 36.º n.º 1 conta desde o REQUERIMENTO."""
     def t(out):
@@ -217,6 +242,16 @@ def m_n4_sem_total_volta_a_zero():
         if "os anos do n.o 4 nao foram somados" in out["o_que_isto_significa"]:
             out["o_que_isto_significa"] = (
                 "mais 0 dias de acrescimo pelo n.o 2 (0 quinquenios de carreira)")
+        return out
+    return _patch_analisar(t)
+
+
+def m_n4_bloco_volta_a_zero():
+    """O bloco DURACAO e o JSON do n.º 4 sem o total de anos voltam a dizer 0 dias."""
+    def t(out):
+        d = out.get("duracao", {})
+        if d and d["regra_art_37_3"] == "n3+n4" and d["acrescimo_dias"] is None:
+            d["acrescimo_dias"] = d["quinquenios_contados"] = 0
         return out
     return _patch_analisar(t)
 
@@ -375,6 +410,8 @@ MUTANTES = [
      "duracao-tambem-rotulada-como-limite-superior"),
     ("n4-sem-total-volta-a-zero", m_n4_sem_total_volta_a_zero,
      "duracao-tambem-rotulada-como-limite-superior"),
+    ("n4-bloco-volta-a-zero", m_n4_bloco_volta_a_zero,
+     "duracao-tambem-rotulada-como-limite-superior"),
     ("sem-janela-de-R", m_sem_janela_de_R, "explica-a-janela-de-R"),
     ("sem-rotulo-limite-superior", m_sem_rotulo_limite_superior,
      "valor-sempre-rotulado-como-limite-superior"),
@@ -387,6 +424,14 @@ MUTANTES = [
     ("social-revogado-um-dia-antes", _m_fim_do_social_em(2026, 12, 30),
      "falhar-o-prazo-avisa-o-fim-do-social"),
     ("social-revogado-um-dia-depois", _m_fim_do_social_em(2027, 1, 1),
+     "falhar-o-prazo-avisa-o-fim-do-social"),
+    ("sem-data-oferece-o-social", _m_regime_sem_data("vigente"),
+     "falhar-o-prazo-encaminha-para-o-social"),
+    ("sem-data-afirma-data-posterior", _m_regime_sem_data("revogado"),
+     "falhar-o-prazo-encaminha-para-o-social"),
+    ("sem-data-um-dia-depois", _m_regime_sem_data("vigente", so_no_dia=True),
+     "falhar-o-prazo-avisa-o-fim-do-social"),
+    ("sem-data-pede-sempre", m_sem_data_pede_sempre,
      "falhar-o-prazo-avisa-o-fim-do-social"),
     ("sem-aviso-do-requerimento", m_sem_aviso_do_requerimento,
      "avisa-que-conta-desde-o-requerimento"),
