@@ -445,7 +445,8 @@ SOCIAL_REVOGADO = (
     "(art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o), e a data do desemprego "
     "que declarou nao e anterior a esse dia. ")
 
-# Art. 27.o do DL 166/2026, n.os 1 a 4. As condicoes sao as do artigo, sem mais nem menos.
+# Art. 27.o do DL 166/2026, n.os 1 a 4 e 7. As condicoes sao as desses numeros, sem mais
+# nem menos.
 PSU_DESEMPREGO = (
     "O que a lei preve agora e a MAJORACAO POR DESEMPREGO da prestacao social unica "
     "(PSU), art. 27.o do Decreto-Lei n.o 166/2026. Condicoes: o requerente ou titular da "
@@ -458,7 +459,10 @@ PSU_DESEMPREGO = (
     "majoracao e uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o "
     "montante global da PSU (n.o 1): nao existe quando esse montante ja e igual ou "
     "superior a 80 % do IAS (n.o 2). So e concedida durante os primeiros seis meses de "
-    "atribuicao da PSU (n.o 4). Este motor nao calcula a PSU nem sabe se tem direito a "
+    "atribuicao da PSU (n.o 4). Nao e acumulavel com outras majoracoes previstas no mesmo "
+    "decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de "
+    "proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da "
+    "majoracao (n.o 7). Este motor nao calcula a PSU nem sabe se tem direito a "
     "ela: va a Seguranca Social.")
 
 RECUSA_SOCIAL_REVOGADO = (

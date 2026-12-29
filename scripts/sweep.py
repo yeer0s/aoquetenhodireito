@@ -95,6 +95,9 @@ def correr(hoje=None):
         "diferença entre 80 % do IAS e o montante global da PSU",
         "prazo de garantia de 120 dias de trabalho por conta de outrem",
         "exclusivamente durante os primeiros seis meses de atribuição da PSU",
+        "não é acumulável com outras majorações previstas no presente decreto-lei, nem com "
+        "subsídios de idêntica natureza atribuídos por outro regime de proteção social de "
+        "inscrição obrigatória, por referência ao mesmo beneficiário da majoração",
         "os n.os 2, 3 e 4 do artigo 22.º, os artigos 24.º, 30.º e 31.º",
         "produz efeitos a 31 de dezembro de 2026") if f not in lei166]
     check("lei-ancoras-verbatim-presentes", not sem, "sem ancora: %s" % sem)

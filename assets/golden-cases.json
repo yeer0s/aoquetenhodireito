@@ -434,8 +434,8 @@
       "recusas_esperadas": [],
       "deve_conter": [],
       "nao_pode_conter": ["180 dias", "art. 22.o n.o 2", "art. 24.o", "caducidade", "pode ter direito a uma prestacao diferente"],
-      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "foi REVOGADO pelo Decreto-Lei n.o 166/2026 (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "art. 27.o do Decreto-Lei n.o 166/2026", "regime geral de seguranca social", "desemprego involuntario", "por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos de concessao (n.o 1)", "se nao houve atribuicao previa de subsidio de desemprego, tem de ter cumprido 120 dias de trabalho por conta de outrem", "nos 12 meses imediatamente anteriores a data do desemprego (n.o 3)", "uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o montante global da PSU (n.o 1)", "igual ou superior a 80 % do IAS (n.o 2)", "primeiros seis meses de atribuicao da PSU (n.o 4)"]},
-      "derivacao_manual": "200 < 360. 2026-12-31 >= 2026-12-31 -> regime novo. Cada condicao exigida foi copiada do art. 27.o n.os 1 a 4 em assets/law/dl-166-2026.md."
+      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "foi REVOGADO pelo Decreto-Lei n.o 166/2026 (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "art. 27.o do Decreto-Lei n.o 166/2026", "regime geral de seguranca social", "desemprego involuntario", "por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos de concessao (n.o 1)", "se nao houve atribuicao previa de subsidio de desemprego, tem de ter cumprido 120 dias de trabalho por conta de outrem", "nos 12 meses imediatamente anteriores a data do desemprego (n.o 3)", "uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o montante global da PSU (n.o 1)", "igual ou superior a 80 % do IAS (n.o 2)", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7)."]},
+      "derivacao_manual": "200 < 360. 2026-12-31 >= 2026-12-31 -> regime novo. Cada condicao exigida foi copiada do art. 27.o n.os 1 a 4 e 7 em assets/law/dl-166-2026.md."
     },
 
     {
@@ -572,7 +572,7 @@
                "factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["foi REVOGADO pelo Decreto-Lei n.o 166/2026", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "120 dias de trabalho por conta de outrem", "primeiros seis meses de atribuicao da PSU (n.o 4)"],
+      "deve_conter": ["foi REVOGADO pelo Decreto-Lei n.o 166/2026", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "120 dias de trabalho por conta de outrem", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7)."],
       "nao_pode_conter": ["24.o", "429.70", "escala de equivalencia"],
       "derivacao_manual": "2026-12-31 >= 2026-12-31 -> art. 62.o al. j) do DL 166/2026 revoga o art. 24.o do DL 220/2006."
     }
