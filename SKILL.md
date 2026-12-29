@@ -117,11 +117,10 @@ de invalidez a data é outra (n.º 2).
 **O que a lei deixa em aberto, e só a Segurança Social responde:**
 
 - Desemprego anterior a 2026-12-31, com pedido ainda pendente ou apresentado depois dessa
-  data, ou com um subsídio de desemprego que se esgote depois dela. Quando falta a data,
-  numa corrida desse dia em diante, a saída di-lo. Com data anterior e menos de 360 dias,
-  a saída só fala do pedido pendente; com data anterior, a recusa `condicao_de_recursos`
-  **não o diz**. O mesmo numa corrida sem data antes desse dia. Nesses casos, diga-o a
-  quem pergunta.
+  data, ou com um subsídio de desemprego que se esgote depois dela. Onde a resposta depende
+  do subsídio social (menos de 360 dias ou a recusa `condicao_de_recursos`),
+  a saída di-lo, com data anterior ou sem data. Quem cumpre os 360 dias recebe o cálculo do
+  subsídio de desemprego, que não fala disto: diga-o a quem pergunta.
 - Quem já recebia o subsídio social, voltou a trabalhar e perdeu esse emprego a partir de
   2026-12-31: o art. 61.º n.º 2 do DL n.º 166/2026 protege os «titulares», e o motor não
   sabe se isso abrange este caso. Onde a resposta depende do subsídio social, a saída di-lo
@@ -246,12 +245,17 @@ foram todos mexidos.
 
 - **Fim do subsídio social (DL n.º 166/2026).** Com `--data-desemprego` a partir de
   2026-12-31, a saída deixa de encaminhar para ele, diz que foi revogado e aponta a
-  majoração por desemprego da PSU. Com uma data anterior, a saída é a mesma.
+  majoração por desemprego da PSU. Com uma data anterior, continua a encaminhar para ele.
+- **Desemprego anterior a 2026-12-31: o que fica em aberto, e o artigo certo.** Com menos
+  de 360 dias, e na recusa `condicao_de_recursos`, a saída passa a dizer os dois pontos que
+  o motor não decide (pedido pendente ou apresentado depois dessa data; subsídio de
+  desemprego que se esgote depois dela) e a citar o art. 8.º n.º 1 do DL n.º 166/2026 para
+  a condição de recursos da PSU, com o art. 27.º só para a majoração. Nenhum número muda.
 - **Sem data, a saída pede-a.** Um caso sem `--data-desemprego` corrido a partir de
   2026-12-31 deixa de encaminhar para o subsídio social: diz que falta a data, porquê, e
   aponta a majoração da PSU como a via posterior. Só muda onde a resposta depende do
   subsídio social (menos de 360 dias e a recusa `condicao_de_recursos`); corrido antes
-  desse dia, nada muda.
+  desse dia, a saída não pede a data.
 - **Para quem lê o JSON:** `duracao.acrescimo_dias` e `duracao.quinquenios_contados` podem
   ser `null`, que quer dizer «não calculado»; `0` é um zero calculado. São `null` quando
   falta o total de anos dos últimos 20 (`anos_carreira_ultimos_20`): sem prestação

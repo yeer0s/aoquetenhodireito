@@ -386,8 +386,8 @@ def _trocar(valor, antigo, novo):
         return valor.replace(antigo, novo)
     if isinstance(valor, dict):
         return {k: _trocar(v, antigo, novo) for k, v in valor.items()}
-    if isinstance(valor, list):
-        return [_trocar(v, antigo, novo) for v in valor]
+    if isinstance(valor, (list, tuple)):
+        return type(valor)(_trocar(v, antigo, novo) for v in valor)
     return valor
 
 
@@ -395,6 +395,13 @@ def _m_frase(antigo, novo=""):
     """Fábrica: uma frase da saída desaparece ou é invertida. Se a frase já não existir, o
     mutante não muda nada e SOBREVIVE: fica à vista."""
     return lambda: _patch_analisar(lambda out: _trocar(out, antigo, novo))
+
+
+def _m_frase_em(estado, antigo, novo=""):
+    """Fábrica: o mesmo, mas só nas saídas com esse `estado`. Uma frase comum a duas saídas
+    precisa de um mutante por saída: com um só, bastava uma delas estar testada."""
+    return lambda: _patch_analisar(
+        lambda out: _trocar(out, antigo, novo) if out["estado"] == estado else out)
 
 
 def _m_atributo(modulo, nome, antigo, novo):
@@ -430,8 +437,52 @@ MUTANTES = [
               "garante a continuidade ate ao termo do periodo de concessao. "), GOLDEN_TEXTO),
     ("frase-do-61-cita-o-n1",
      _m_frase("o art. 61.o n.o 2 do mesmo", "o art. 61.o n.o 1 do mesmo"), GOLDEN_TEXTO),
+    # Desemprego anterior a 31-12-2026: os dois pontos em aberto e o artigo da condicao de
+    # recursos, em cada uma das duas saidas que os dizem.
     ("61-2-na-vespera-cita-o-n1",
-     _m_frase("art. 61.o n.o 2 desse", "art. 61.o n.o 1 desse"), GOLDEN_TEXTO),
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "se o art. 61.o n.o 2 do",
+                 "se o art. 61.o n.o 1 do"), GOLDEN_TEXTO),
+    ("61-2-na-recusa-cita-o-n1",
+     _m_frase_em("RECUSA", "se o art. 61.o n.o 2 do", "se o art. 61.o n.o 1 do"),
+     GOLDEN_TEXTO),
+    ("vespera-sem-pontos-em-aberto",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", desemprego.PONTOS_EM_ABERTO), GOLDEN_TEXTO),
+    ("recusa-sem-pontos-em-aberto",
+     _m_frase_em("RECUSA", desemprego.PONTOS_EM_ABERTO), GOLDEN_TEXTO),
+    ("vespera-pontos-decididos",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "este motor nao decide: se o art",
+                 "este motor decide: se o art"), GOLDEN_TEXTO),
+    ("recusa-pontos-decididos",
+     _m_frase_em("RECUSA", "este motor nao decide: se o art", "este motor decide: se o art"),
+     GOLDEN_TEXTO),
+    ("vespera-sem-pedido-apresentado",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "pendente, ou apresentado, depois de",
+                 "pendente depois de"), GOLDEN_TEXTO),
+    ("recusa-sem-pedido-apresentado",
+     _m_frase_em("RECUSA", "pendente, ou apresentado, depois de", "pendente depois de"),
+     GOLDEN_TEXTO),
+    ("vespera-sem-subsidio-que-se-esgota",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "; e que prestacao se segue a um subsidio "
+                 "de desemprego que se esgote depois dessa data"), GOLDEN_TEXTO),
+    ("recusa-sem-subsidio-que-se-esgota",
+     _m_frase_em("RECUSA", "; e que prestacao se segue a um subsidio de desemprego que se "
+                 "esgote depois dessa data"), GOLDEN_TEXTO),
+    ("vespera-condicao-cita-o-27",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "condicao de recursos (art. 8.o n.o 1 do",
+                 "condicao de recursos (art. 27.o do"), GOLDEN_TEXTO),
+    ("recusa-condicao-cita-o-27",
+     _m_frase_em("RECUSA", "condicao de recursos (art. 8.o n.o 1 do",
+                 "condicao de recursos (art. 27.o do"), GOLDEN_TEXTO),
+    ("vespera-majoracao-cita-o-8",
+     _m_frase_em("NAO_CUMPRE_PRAZO_DE_GARANTIA", "majoracao por desemprego (art. 27.o do",
+                 "majoracao por desemprego (art. 8.o do"), GOLDEN_TEXTO),
+    ("recusa-majoracao-cita-o-8",
+     _m_frase_em("RECUSA", "majoracao por desemprego (art. 27.o do",
+                 "majoracao por desemprego (art. 8.o do"), GOLDEN_TEXTO),
+    # O art. 33.o esta declarado no DL 220/2006, mas nao capturado no DL 166/2026.
+    ("recusa-cita-artigo-166-sem-captura",
+     _m_atributo(desemprego, "RECUSAS", "art. 61.o n.o 2 do", "art. 33.o n.o 2 do"),
+     "lei-artigos-capturados"),
     ("regresso-ao-trabalho-cita-o-n1",
      _m_frase("O art. 61.o n.o 2 do Decreto-Lei", "O art. 61.o n.o 1 do Decreto-Lei"),
      GOLDEN_TEXTO),
@@ -500,8 +551,25 @@ MUTANTES = [
     ("skill-data-no-dia-da-cessacao",
      _m_documento("SKILL.md", "dá desemprego a 2026-12-31", "dá desemprego a 2026-12-30"),
      DOCUMENTOS),
-    ("skill-recusa-ja-o-diz", _m_documento("SKILL.md", "**não o diz**", "também o diz"),
-     DOCUMENTOS),
+    ("skill-so-o-diz-sem-data",
+     _m_documento("SKILL.md", "a saída di-lo, com data anterior ou sem data",
+                  "a saída di-lo, só sem data"), DOCUMENTOS),
+    # A condicao de recursos da PSU e do art. 8.o, tambem nos documentos.
+    ("readme-condicao-cita-o-27",
+     _m_documento("README.md", "a means-tested household benefit (art. 8.º n.º 1",
+                  "a means-tested household benefit (art. 27.º"), DOCUMENTOS),
+    ("readme-pt-condicao-cita-o-27",
+     _m_documento("README.pt.md", "condição de recursos (art. 8.º n.º 1",
+                  "condição de recursos (art. 27.º"), DOCUMENTOS),
+    ("aviso-condicao-cita-o-27",
+     _m_documento("AVISO-FORMAL.md", "(art. 8.º n.º 1), sem listar as condições",
+                  "e cita o art. 27.º em vez do art. 8.º"), DOCUMENTOS),
+    ("aviso-en-condicao-cita-o-27",
+     _m_documento("AVISO-FORMAL.md", "(art. 8.º n.º 1), without listing the conditions",
+                  "and cites art. 27.º instead of art. 8.º"), DOCUMENTOS),
+    ("pontos-cegos-condicao-cita-o-27",
+     _m_atributo(sweep.oracle, "BLIND_SPOTS", "(art. 8.o n.o 1), sem listar as condicoes",
+                 "e cita o art. 27.o em vez do art. 8.o"), "pontos-cegos-declarados"),
     ("aviso-dias-retirados",
      _m_documento("AVISO-FORMAL.md", "**não retira** esses dias", "retira esses dias"),
      DOCUMENTOS),

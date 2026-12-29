@@ -142,9 +142,10 @@ direito — e há uma verificação que falha se essa saída não o disser.
 data, e o subsídio social de desemprego acaba. Quem já o recebe nessa data
 mantém-no até ao fim do período (art. 61.º n.º 2 do Decreto-Lei n.º 166/2026); um
 pedido ainda pendente nessa data não fica claramente abrangido — pergunte à
-Segurança Social. O sucessor é a majoração por desemprego dentro da nova prestação
-social única (PSU), uma prestação do agregado sujeita a condição de recursos (art.
-27.º do Decreto-Lei n.º 166/2026): completa a PSU do agregado até 80 % do IAS, só
+Segurança Social. O sucessor é a majoração por desemprego (art. 27.º do Decreto-Lei
+n.º 166/2026) dentro da nova prestação social única (PSU), uma prestação do agregado
+sujeita a condição de recursos (art. 8.º n.º 1 do mesmo decreto-lei):
+a majoração completa a PSU do agregado até 80 % do IAS, só
 nos primeiros seis meses da PSU e — se não houve antes subsídio de desemprego —
 só com 120 dias de trabalho por conta de outrem nos 12 meses anteriores ao
 desemprego. A própria PSU depende ainda das condições gerais do art. 8.º do mesmo

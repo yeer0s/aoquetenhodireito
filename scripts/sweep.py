@@ -90,12 +90,19 @@ def correr(hoje=None):
     # como nao capturado no cabecalho da captura.
     linha = re.search(r"Artigos citados mas NÃO capturados \|([^|\n]+)\|", lei)
     declarados = set(re.findall(r"\d+\.º", linha.group(1))) if linha else set()
-    citados = set()
+    # Os do DL 166/2026 procuram-se na captura DELE: o art. 8.o dos dois diplomas nao e o
+    # mesmo, e o numero igual no DL 220/2006 nao pode servir de prova.
+    do_166 = re.compile(r"(\d+\.o)(?: n\.o \d+)? do Decreto-Lei n\.o 166/2026")
+    citados, citados166 = set(), set()
     for r in desemprego.RECUSAS:
+        porta = r[2] + " " + r[3]
+        citados166.update(a.replace(".o", ".º") for a in do_166.findall(porta))
         citados.update(a.replace(".o", ".º")
-                       for a in re.findall(r"\d+\.o", r[2] + " " + r[3]))
+                       for a in re.findall(r"\d+\.o", do_166.sub("", porta)))
     orfaos = sorted(a for a in citados
                     if ("### Artigo %s " % a) not in lei and a not in declarados)
+    orfaos += sorted("DL 166/2026 " + a for a in citados166
+                     if ("### Artigo %s " % a) not in lei166)
     check("lei-artigos-capturados", not faltam and not orfaos,
           "faltam: %s; citados sem captura nem declaracao: %s" % (faltam, orfaos))
 
@@ -769,10 +776,11 @@ def correr(hoje=None):
     pontos_maus = ["falta %r" % s for s in (
         "nao contam para um novo prazo de garantia (art. 23.o n.o 2). O motor NAO retira",
         "As condicoes gerais da PSU estao no art. 8.o do DL n.o 166/2026",
-        "o motor NAO as verifica") if s not in pontos]
+        "o motor NAO as verifica",
+        "a PSU tem condicao de recursos (art. 8.o n.o 1)") if s not in pontos]
     pontos_maus += ["ainda diz %r" % s for s in (
         "nao diz se os dias ja tidos em conta", "esse art. 23.o nao esta capturado",
-        "nao enuncia essa condicao") if s in pontos]
+        "nao enuncia essa condicao", "cita o art. 27.o em vez do art. 8.o") if s in pontos]
     check("pontos-cegos-declarados", len(oracle.BLIND_SPOTS) >= 6 and not pontos_maus,
           "%d declarados; %s" % (len(oracle.BLIND_SPOTS), "; ".join(pontos_maus)))
     check("ponto-cego-do-tecto-liquido-declarado",
@@ -812,7 +820,10 @@ def correr(hoje=None):
                  "always label the duration one too", "e a duração também**",
                  "se preferir, arredonde", "não diz expressamente se o n.º 2",
                  "porque o art. 27.º não enuncia", "because art. 27.º does not state",
-                 "que ele manda aplicar, não está capturado", "which it applies, is not captured"]
+                 "que ele manda aplicar, não está capturado", "which it applies, is not captured",
+                 "condição de recursos (art. 27.º", "means-tested household benefit (art. 27.º",
+                 "cita o art. 27.º em vez do art. 8.º", "cites art. 27.º instead of art. 8.º",
+                 "a saída só fala do pedido pendente"]
     inscrito = "inscrito no serviço público de emprego"
     artigos_220 = "arts. 8.º, 9.º, 21.º, 22.º, 23.º, 24.º, 28.º,"
     artigos_166 = "arts. 8.º, 27.º, 49.º, 61.º, 62.º"
@@ -822,7 +833,8 @@ def correr(hoje=None):
         ("SKILL.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "`sd-23`", "art. 37.º n.º 5",
                         artigos_220, artigos_166, dia_seguinte,
                         "condições gerais do art. 8.º do mesmo decreto-lei",
-                        "com data anterior, a recusa `condicao_de_recursos` **não o diz**",
+                        "(menos de 360 dias ou a recusa `condicao_de_recursos`), a saída di-lo, "
+                        "com data anterior ou sem data",
                         "**não** contam para um novo prazo de garantia (art. 23.º n.º 2)"],
         ("README.md",): ["28.º-A", "registered with the public employment service",
                          "art. 9.º n.º 7", "art. 8.º n.º 2", "art. 37.º n.º 5",
@@ -830,11 +842,17 @@ def correr(hoje=None):
                          "a contract ending 2026-12-30 means unemployment on 2026-12-31 "
                          "(art. 21.º n.º 1)",
                          "general conditions of art. 8.º of the same decree-law",
+                         "*majoração por desemprego* (art. 27.º do decreto-lei n.º 166/2026)",
+                         "a means-tested household benefit (art. 8.º n.º 1 of the same "
+                         "decree-law)",
                          "do **not** count days that already met the qualifying period of an "
                          "earlier unemployment benefit (art. 23.º n.º 2)"],
         ("README.pt.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "art. 8.º n.º 2",
                             "art. 37.º n.º 5", artigos_220, artigos_166, dia_seguinte,
                             "condições gerais do art. 8.º do mesmo decreto-lei",
+                            "majoração por desemprego (art. 27.º do decreto-lei n.º 166/2026)",
+                            "sujeita a condição de recursos (art. 8.º n.º 1 do mesmo "
+                            "decreto-lei)",
                             "**não** conte os dias que já preencheram o prazo de garantia de "
                             "uma prestação anterior (art. 23.º n.º 2)"],
         ("AVISO-FORMAL.md",): ["28.º-A", inscrito,
@@ -843,6 +861,8 @@ def correr(hoje=None):
                                "o programa **não as verifica**",
                                "the psu's general conditions are in art. 8.º",
                                "the program does **not check them**",
+                               "a psu tem condição de recursos (art. 8.º n.º 1)",
+                               "the psu is means-tested (art. 8.º n.º 1)",
                                "o programa **não retira** esses dias",
                                "the program does **not remove** those days"],
         ("DISCLAIMER.md",): ["28.º-A"],

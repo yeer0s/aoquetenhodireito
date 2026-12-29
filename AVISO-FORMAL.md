@@ -95,8 +95,8 @@ responsabilidade são o mesmo facto visto de dois lados.
 - **As condições gerais da PSU estão no art. 8.º do DL n.º 166/2026** e incluem limites de
   rendimentos e de património; as do art. 27.º são só as da majoração. A saída resume-as para
   desemprego a partir de 31 de dezembro de 2026 e quando pede a data, mas o programa **não as
-  verifica**. O texto para desemprego anterior diz apenas que a PSU tem condição de recursos,
-  e cita o art. 27.º em vez do art. 8.º.
+  verifica**. O texto para desemprego anterior diz que a PSU tem condição de recursos
+  (art. 8.º n.º 1), sem listar as condições.
 - **Prestação de desemprego anterior:** os dias que já preencheram o prazo de garantia dela
   não contam para um novo prazo de garantia (art. 23.º n.º 2 do DL n.º 220/2006). O programa
   **não retira** esses dias: não os inclua nos que declarar.
@@ -188,8 +188,8 @@ does not mention n.º 5. The new wording of art. 28.º-A n.º 5 of DL 220/2006 i
 The PSU's general conditions are in art. 8.º of DL 166/2026 and include income and asset limits;
 those in art. 27.º are only the uplift's. The output summarises them for unemployment from 31
 December 2026 and when it asks for the date, but the program does **not check them**. The text
-for earlier unemployment only says the PSU is means-tested, and cites art. 27.º instead of art.
-8.º.
+for earlier unemployment says the PSU is means-tested
+(art. 8.º n.º 1), without listing the conditions.
 
 Days that already met the qualifying period of an earlier unemployment benefit do not count
 towards a new one (art. 23.º n.º 2 of DL 220/2006). The program does **not remove** those days:

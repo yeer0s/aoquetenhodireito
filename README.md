@@ -154,9 +154,10 @@ agosto, revokes art. 22.º n.os 2–4 and art. 24.º with effect from that date,
 the social unemployment benefit ends. People already receiving it on that date
 keep it to the end of their period (art. 61.º n.º 2 do Decreto-Lei n.º 166/2026);
 a claim still pending then is not clearly covered — ask Segurança Social. The
-successor is the *majoração por desemprego* inside the new *prestação social
-única* (PSU), a means-tested household benefit (art. 27.º do Decreto-Lei n.º
-166/2026): it tops the household's PSU up to 80 % of the IAS, only during the
+successor is the *majoração por desemprego* (art. 27.º do Decreto-Lei n.º
+166/2026) inside the new *prestação social única* (PSU),
+a means-tested household benefit (art. 8.º n.º 1 of the same decree-law):
+the uplift tops the household's PSU up to 80 % of the IAS, only during the
 first six months of the PSU, and — where no unemployment benefit was granted
 before — only with 120 days of employed work in the 12 months before the
 unemployment. The PSU itself also depends on the general conditions of art. 8.º of the

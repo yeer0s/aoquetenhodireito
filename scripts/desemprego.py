@@ -374,6 +374,22 @@ def montante_mensal(remuneracao_total_12m, const, remuneracoes_atingem_rmmg=None
 
 # --------------------------------------------------------------------- recusas
 
+# Ditos na recusa `condicao_de_recursos` e a quem tem menos de 360 dias, com desemprego
+# anterior a 31-12-2026 (ou sem data, corrido antes desse dia). O motor nao os decide.
+PONTOS_EM_ABERTO = (
+    "Ha dois pontos que a lei deixa em aberto e este motor nao decide: se o art. 61.o n.o 2 "
+    "do Decreto-Lei n.o 166/2026, que garante aos 'titulares' do subsidio social a "
+    "continuidade ate ao termo do periodo de concessao, abrange um pedido ainda pendente, "
+    "ou apresentado, depois de 31-12-2026; e que prestacao se segue a um subsidio de "
+    "desemprego que se esgote depois dessa data. Pergunte a Seguranca Social. ")
+
+# A condicao de recursos da PSU esta no art. 8.o n.o 1 (als. b) a d)); o art. 27.o e so o
+# da majoracao.
+SUCESSOR_DO_SOCIAL = (
+    "O sucessor e a majoracao por desemprego (art. 27.o do Decreto-Lei n.o 166/2026) da "
+    "prestacao social unica (PSU), prestacao do agregado com condicao de recursos (art. 8.o "
+    "n.o 1 do Decreto-Lei n.o 166/2026)")
+
 RECUSAS = [
     ("trabalhador_independente",
      "E trabalhador independente / por conta propria (recibos verdes).",
@@ -426,8 +442,7 @@ RECUSAS = [
      "numero inventado. O limiar por pessoa e indicado abaixo, a titulo indicativo. "
      "ATENCAO: o art. 24.o e revogado pelo Decreto-Lei n.o 166/2026 com efeitos a "
      "31-12-2026 e o subsidio social de desemprego acaba nessa data (quem ja o recebe "
-     "mantem-no ate ao fim do periodo; o sucessor e a majoracao por desemprego do "
-     "art. 27.o desse decreto-lei, na prestacao social unica).",
+     "mantem-no ate ao fim do periodo). " + PONTOS_EM_ABERTO + SUCESSOR_DO_SOCIAL + ".",
      "24.o n.o 2"),
 ]
 
@@ -678,14 +693,11 @@ def analisar(caso, const=None, hoje=None):
             "calcula. Va a Seguranca Social - pode ter direito a uma prestacao diferente. "
             "ATENCAO: o Decreto-Lei n.o 166/2026 revoga os n.os 2 a 4 do art. 22.o e o "
             "art. 24.o com efeitos a 31-12-2026: o subsidio social de desemprego acaba "
-            "nessa data (quem ja o recebe mantem-no ate ao fim, art. 61.o n.o 2 desse "
-            "decreto-lei; um pedido ainda pendente nao fica claramente abrangido). O "
-            "sucessor e a majoracao por desemprego da prestacao social unica, prestacao "
-            "do agregado com condicao de recursos (art. 27.o do Decreto-Lei n.o 166/2026): "
-            "completa a PSU do agregado ate 80 %% do IAS, so nos primeiros seis meses da "
-            "PSU, e exige 120 dias de trabalho por conta de outrem nos 12 meses anteriores "
-            "ao desemprego quando nao houve subsidio de desemprego antes."
-            % dias)
+            "nessa data (quem ja o recebe mantem-no ate ao fim do periodo). " % dias
+            + PONTOS_EM_ABERTO + SUCESSOR_DO_SOCIAL +
+            ": a majoracao completa a PSU do agregado ate 80 % do IAS, so nos primeiros seis "
+            "meses da PSU, e exige 120 dias de trabalho por conta de outrem nos 12 meses "
+            "anteriores ao desemprego quando nao houve subsidio de desemprego antes.")
         return _rodape(out)
 
     # ---- montante -----------------------------------------------------------

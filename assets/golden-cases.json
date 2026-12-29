@@ -422,8 +422,8 @@
       "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
       "recusas_esperadas": [],
       "deve_conter": [],
-      "nao_pode_conter": ["REVOGADO", "CONSTANTES DE OUTRO ANO"],
-      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "120 dias quando o desemprego resulta de caducidade", "Va a Seguranca Social - pode ter direito a uma prestacao diferente.", "o subsidio social de desemprego acaba nessa data", "quem ja o recebe mantem-no ate ao fim, art. 61.o n.o 2 desse decreto-lei; um pedido ainda pendente nao fica claramente abrangido"]},
+      "nao_pode_conter": ["REVOGADO", "CONSTANTES DE OUTRO ANO", "condicao de recursos (art. 27.o"],
+      "deve_conter_em": {"o_que_isto_significa": ["Com 200 dias nos ultimos 24 meses", "o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "120 dias quando o desemprego resulta de caducidade", "Va a Seguranca Social - pode ter direito a uma prestacao diferente.", "o subsidio social de desemprego acaba nessa data (quem ja o recebe mantem-no ate ao fim do periodo).", "Ha dois pontos que a lei deixa em aberto e este motor nao decide: se o art. 61.o n.o 2 do Decreto-Lei n.o 166/2026, que garante aos 'titulares' do subsidio social a continuidade ate ao termo do periodo de concessao, abrange um pedido ainda pendente, ou apresentado, depois de 31-12-2026; e que prestacao se segue a um subsidio de desemprego que se esgote depois dessa data.", "a majoracao por desemprego (art. 27.o do Decreto-Lei n.o 166/2026) da prestacao social unica (PSU), prestacao do agregado com condicao de recursos (art. 8.o n.o 1 do Decreto-Lei n.o 166/2026)", "ate 80 % do IAS, so nos primeiros seis meses da PSU, e exige 120 dias de trabalho por conta de outrem nos 12 meses anteriores ao desemprego"]},
       "derivacao_manual": "200 < 360. 2026-12-30 < 2026-12-31 -> os n.os 2 a 4 do art. 22.o ainda vigoram a data do desemprego."
     },
 
@@ -475,8 +475,8 @@
       "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
       "recusas_esperadas": [],
       "deve_conter": [],
-      "nao_pode_conter": ["FALTA A DATA", "REVOGOU", "REVOGADO"],
-      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "o subsidio social de desemprego acaba nessa data"]},
+      "nao_pode_conter": ["FALTA A DATA", "REVOGOU", "REVOGADO", "condicao de recursos (art. 27.o"],
+      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "o subsidio social de desemprego acaba nessa data", "este motor nao decide: se o art. 61.o n.o 2 do Decreto-Lei n.o 166/2026", "abrange um pedido ainda pendente, ou apresentado, depois de 31-12-2026; e que prestacao se segue a um subsidio de desemprego que se esgote depois dessa data.", "condicao de recursos (art. 8.o n.o 1 do Decreto-Lei n.o 166/2026)"]},
       "derivacao_manual": "200 < 360. Dia da corrida 2026-12-30 < 2026-12-31 (art. 63.o do DL 166/2026) -> o texto do sd-34."
     },
 
@@ -542,7 +542,8 @@
                "factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["24.o n.o 2", "429.70"],
+      "deve_conter": ["24.o n.o 2", "429.70", "este motor nao decide: se o art. 61.o n.o 2 do Decreto-Lei n.o 166/2026", "abrange um pedido ainda pendente, ou apresentado, depois de 31-12-2026; e que prestacao se segue a um subsidio de desemprego que se esgote depois dessa data.", "condicao de recursos (art. 8.o n.o 1 do Decreto-Lei n.o 166/2026)"],
+      "nao_pode_conter": ["condicao de recursos (art. 27.o"],
       "derivacao_manual": "Recusa por art. 24.o n.o 2. Indicativo: 80% de 537,13 = 429,704 -> 429,70."
     },
 
@@ -605,8 +606,8 @@
                "factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["24.o n.o 2", "escala de equivalencia", "429.70"],
-      "nao_pode_conter": ["REVOGADO"],
+      "deve_conter": ["24.o n.o 2", "escala de equivalencia", "429.70", "Ha dois pontos que a lei deixa em aberto e este motor nao decide: se o art. 61.o n.o 2 do Decreto-Lei n.o 166/2026, que garante aos 'titulares' do subsidio social a continuidade ate ao termo do periodo de concessao, abrange um pedido ainda pendente, ou apresentado, depois de 31-12-2026; e que prestacao se segue a um subsidio de desemprego que se esgote depois dessa data.", "a majoracao por desemprego (art. 27.o do Decreto-Lei n.o 166/2026) da prestacao social unica (PSU), prestacao do agregado com condicao de recursos (art. 8.o n.o 1 do Decreto-Lei n.o 166/2026)"],
+      "nao_pode_conter": ["REVOGADO", "condicao de recursos (art. 27.o"],
       "derivacao_manual": "Igual ao rec-03: 80% de 537,13 = 429,704 -> 429,70."
     },
 

@@ -197,8 +197,8 @@ BLIND_SPOTS = [
     "As condicoes gerais da PSU estao no art. 8.o do DL n.o 166/2026 e incluem limites de "
     "rendimentos e de patrimonio; as do art. 27.o sao so as da majoracao. A saida resume-as "
     "para desemprego a partir de 31-12-2026 e quando pede a data, mas o motor NAO as "
-    "verifica. O texto para desemprego anterior diz apenas que a PSU tem condicao de "
-    "recursos, e cita o art. 27.o em vez do art. 8.o.",
+    "verifica. O texto para desemprego anterior diz que a PSU tem condicao de recursos "
+    "(art. 8.o n.o 1), sem listar as condicoes.",
 
     "As constantes (IAS, RMMG) mudam todos os anos. sweep.py falha quando o ano das "
     "constantes fica para tras do ano do sistema, mas isso deteta a passagem do ano - "
