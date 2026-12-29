@@ -260,10 +260,13 @@ def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
                   "que nao foram considerados relevam agora para o acrescimo. O texto nao diz "
                   "como se convertem, pelo que o acrescimo real pode ser MAIOR do que o "
                   "mostrado - nunca menor por esta razao.")
-    avisos.append("Prazo de garantia com prestacao anterior: o art. 22.o n.o 1 capturado conta "
-                  "360 dias em 24 meses e nao diz se os dias ja tidos em conta na prestacao "
-                  "anterior podem voltar a contar. Este motor nao o sabe. Se nao puderem, pode "
-                  "NAO cumprir - confirme na Seguranca Social Direta.")
+    avisos.append("Prazo de garantia com prestacao anterior: pelo art. 23.o n.o 2, os periodos "
+                  "de registo de remuneracoes relevantes para o preenchimento de um prazo de "
+                  "garantia com atribuicao de prestacoes de desemprego NAO sao considerados "
+                  "para o prazo de garantia em nova situacao de desemprego. Este motor NAO "
+                  "retira esses dias: conta os que declarou. Se os incluiu nos dias de trabalho "
+                  "dos ultimos 24 meses, retire-os e volte a correr - sem eles pode NAO cumprir "
+                  "os 360 dias do art. 22.o n.o 1. Confirme na Seguranca Social Direta.")
     return {"meses": meses_ef, "anos": anos_ef, "regra": regra,
             "passos": passos, "avisos": avisos}
 
@@ -452,16 +455,26 @@ def regime_social(data_desemprego, hoje):
     return "sem_data" if hoje >= FIM_SUBSIDIO_SOCIAL else "vigente"
 
 
+# Art. 61.o n.o 2 do DL 166/2026: protege os "titulares" e nao diz o que acontece a quem
+# volta a trabalhar e perde esse emprego ja depois da revogacao. O motor nao decide.
+REGRESSO_AO_TRABALHO = (
+    "Fica um caso por decidir: quem ja recebia o subsidio social, voltou a trabalhar e "
+    "perdeu esse emprego a partir de 31-12-2026. O art. 61.o n.o 2 do Decreto-Lei n.o "
+    "166/2026 protege os 'titulares' desse subsidio ate ao termo do periodo de concessao, "
+    "e este motor nao sabe se isso abrange esse caso: pergunte a Seguranca Social. ")
+
 SOCIAL_REVOGADO = (
     "O subsidio social de desemprego foi REVOGADO pelo Decreto-Lei n.o 166/2026 "
     "(art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o), e a data do desemprego "
-    "que declarou nao e anterior a esse dia. ")
+    "que declarou nao e anterior a esse dia. " + REGRESSO_AO_TRABALHO)
 
-# Art. 27.o do DL 166/2026, n.os 1 a 4 e 7. As condicoes sao as desses numeros, sem mais
-# nem menos.
+# DL 166/2026. As condicoes da MAJORACAO sao as do art. 27.o n.os 1 a 4 e 7. Nao sao todas:
+# a propria PSU depende ainda das condicoes gerais do art. 8.o (rendimentos e patrimonio,
+# entre outras). A saida resume-as e remete para o artigo; o motor nao as verifica.
 PSU_DESEMPREGO = (
     "O que a lei preve agora e a MAJORACAO POR DESEMPREGO da prestacao social unica "
-    "(PSU), art. 27.o do Decreto-Lei n.o 166/2026. Condicoes: o requerente ou titular da "
+    "(PSU), art. 27.o do Decreto-Lei n.o 166/2026. Condicoes proprias da majoracao, que se "
+    "juntam as condicoes gerais da PSU indicadas a seguir: o requerente ou titular da "
     "PSU, ou elemento do seu agregado familiar, tem de ser beneficiario do regime geral de "
     "seguranca social e estar em desemprego involuntario, sem direito ao subsidio de "
     "desemprego por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos "
@@ -474,7 +487,16 @@ PSU_DESEMPREGO = (
     "atribuicao da PSU (n.o 4). Nao e acumulavel com outras majoracoes previstas no mesmo "
     "decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de "
     "proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da "
-    "majoracao (n.o 7). Este motor nao calcula a PSU nem sabe se tem direito a "
+    "majoracao (n.o 7). A propria PSU depende ainda das condicoes gerais do art. 8.o do "
+    "mesmo decreto-lei, todas elas exigidas. Entre outras (n.o 1): residir em territorio "
+    "nacional (al. a)); os rendimentos do requerente e do agregado familiar serem inferiores "
+    "ao valor da PSU (al. b)); o patrimonio mobiliario de ambos nao ser superior a 60 vezes "
+    "o IAS (al. c)), nem o valor dos bens moveis sujeitos a registo (al. d)); e, se foi o "
+    "requerente a cessar o contrato, por denuncia ou resolucao sem justa causa, ter "
+    "decorrido pelo menos um ano ate ao requerimento da PSU, salvo se lhe tiver sido "
+    "reconhecido o estatuto de vitima de violencia domestica (al. e)). Leia o art. 8.o "
+    "completo: este motor nao verifica nenhuma destas condicoes. "
+    "Este motor nao calcula a PSU nem sabe se tem direito a "
     "ela: va a Seguranca Social.")
 
 RECUSA_SOCIAL_REVOGADO = (
@@ -489,9 +511,16 @@ SOCIAL_SEM_DATA = (
     "depende dela: o Decreto-Lei n.o 166/2026 REVOGOU esse subsidio (art. 62.o al. j)), "
     "com efeitos a 31-12-2026 (art. 63.o). Este motor nao presume a data: declare-a "
     "(--data-desemprego AAAA-MM-DD, ou data_desemprego no JSON do caso) para ter a "
-    "resposta do seu caso. A quem ja e titular desse subsidio, o art. 61.o n.o 2 do mesmo "
+    "resposta do seu caso. A data do desemprego e o dia SEGUINTE ao da cessacao do contrato "
+    "(art. 21.o n.o 1 do Decreto-Lei n.o 220/2006): um contrato que cessa a 30-12-2026 da "
+    "desemprego a 31-12-2026 (para ex-pensionistas de invalidez a data e outra, n.o 2). "
+    "A quem ja e titular desse subsidio, o art. 61.o n.o 2 do mesmo "
     "decreto-lei garante a continuidade ate ao termo do periodo de concessao. Para "
-    "desemprego a partir de 31-12-2026 a via e outra. ")
+    "desemprego anterior a 31-12-2026 ha dois pontos que o texto deixa em aberto e este "
+    "motor nao decide: se essa garantia abrange um pedido ainda pendente, ou apresentado, "
+    "depois dessa data; e que prestacao se segue a um subsidio de desemprego que se esgote "
+    "depois dela. Para desemprego a partir de 31-12-2026 a via e outra. "
+    + REGRESSO_AO_TRABALHO)
 
 RECUSA_SOCIAL_SEM_DATA = (
     "condicao_de_recursos",
@@ -905,6 +934,21 @@ def _render(out):
     return "\n".join(L)
 
 
+# Textos de ajuda que dizem lei: fora do main() para os mutantes lhes poderem tocar.
+AJUDA_DATA_DESEMPREGO = (
+    "data do desemprego: o dia SEGUINTE ao da cessacao do contrato (art. 21.o n.o 1). Um "
+    "contrato que termina a 2026-12-30 da desemprego a 2026-12-31. Para ex-pensionistas de "
+    "invalidez a data e outra (n.o 2). Opcional: serve para avisar quando o IAS e a RMMG "
+    "deste programa sao de outro ano e, a partir de 2026-12-31, para dizer que o subsidio "
+    "social de desemprego foi revogado (Decreto-Lei n.o 166/2026). Sem ela, um caso corrido "
+    "desse dia em diante cuja resposta dependa do subsidio social pede a data")
+AJUDA_DIAS_TRABALHO = (
+    "dias de trabalho por conta de outrem com registo de remuneracoes nos 24 meses "
+    "anteriores (art. 22.o n.o 1: precisa de 360). NAO inclua os dias que ja contaram para o "
+    "prazo de garantia de uma prestacao de desemprego anterior (art. 23.o n.o 2): o motor "
+    "nao os retira")
+
+
 def main(argv=None, hoje=None):
     p = argparse.ArgumentParser(
         description="aoquetenhodireito - estimativa de subsidio de desemprego (Portugal)")
@@ -917,17 +961,9 @@ def main(argv=None, hoje=None):
                    help="declara um facto de recusa (repetivel; a lista esta em "
                         "--recusas). Ex.: --facto trabalhador_independente")
     p.add_argument("--data-desemprego", metavar="AAAA-MM-DD",
-                   help="data do desemprego. Opcional: serve para avisar quando o IAS e "
-                        "a RMMG deste programa sao de outro ano e, a partir de "
-                        "2026-12-31, para dizer que o subsidio social de desemprego foi "
-                        "revogado (Decreto-Lei n.o 166/2026). Sem ela, um caso corrido "
-                        "desse dia em diante cuja resposta dependa do subsidio social pede "
-                        "a data")
+                   help=AJUDA_DATA_DESEMPREGO)
     p.add_argument("--idade", type=int, help="idade a data do desemprego")
-    p.add_argument("--dias-trabalho-24m", type=int,
-                   help="dias de trabalho por conta de outrem com registo de "
-                        "remuneracoes nos 24 meses anteriores (art. 22.o n.o 1: "
-                        "precisa de 360)")
+    p.add_argument("--dias-trabalho-24m", type=int, help=AJUDA_DIAS_TRABALHO)
     p.add_argument("--meses-com-registo", type=int,
                    help="meses com registo de remuneracoes no periodo anterior ao "
                         "desemprego (art. 37.o n.o 1). E uma grandeza DIFERENTE dos "

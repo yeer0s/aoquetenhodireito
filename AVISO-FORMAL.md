@@ -91,10 +91,15 @@ responsabilidade são o mesmo facto visto de dois lados.
   data, por desemprego anterior; e quem recebe o subsídio social nessa data, volta a
   trabalhar e perde esse emprego.
 - **Art. 27.º do DL n.º 166/2026:** o n.º 5 remete para dias referidos nos «n.os 2 e 3», mas
-  o n.º 2 não refere dias, e o art. 23.º do DL n.º 220/2006, que ele manda aplicar, não está
-  capturado. O texto para desemprego anterior a 31 de dezembro de 2026 diz que a PSU tem
-  condição de recursos; o texto novo não o diz, porque o art. 27.º não enuncia essa
-  condição.
+  o n.º 2 não refere dias; a saída não menciona o n.º 5.
+- **As condições gerais da PSU estão no art. 8.º do DL n.º 166/2026** e incluem limites de
+  rendimentos e de património; as do art. 27.º são só as da majoração. A saída resume-as para
+  desemprego a partir de 31 de dezembro de 2026 e quando pede a data, mas o programa **não as
+  verifica**. O texto para desemprego anterior diz apenas que a PSU tem condição de recursos,
+  e cita o art. 27.º em vez do art. 8.º.
+- **Prestação de desemprego anterior:** os dias que já preencheram o prazo de garantia dela
+  não contam para um novo prazo de garantia (art. 23.º n.º 2 do DL n.º 220/2006). O programa
+  **não retira** esses dias: não os inclua nos que declarar.
 - A nova redacção do **art. 28.º-A n.º 5** do DL n.º 220/2006 (dada pelo art. 49.º do DL n.º
   166/2026) não está refletida no programa.
 - O texto legal em `assets/law/` vem do **Diário da República** (versão
@@ -177,10 +182,18 @@ The program does **not decide**: earlier unemployment with a claim made, or stil
 after 31 December 2026 (art. 61.º n.º 2 of DL 166/2026 speaks only of *titulares*, current
 holders); an unemployment benefit that runs out after that date, for earlier unemployment; or
 someone receiving the social benefit on that date who works again and then loses the job. Art.
-27.º n.º 5 of DL 166/2026 refers to day counts in "n.os 2 e 3", but n.º 2 has none, and art.
-23.º of DL 220/2006, which it applies, is not captured. The new wording of art. 28.º-A n.º 5 of
-DL 220/2006 is not reflected. The text for unemployment before 31 December 2026 calls the PSU
-means-tested; the new text does not, because art. 27.º does not state that condition.
+27.º n.º 5 of DL 166/2026 refers to day counts in "n.os 2 e 3", but n.º 2 has none; the output
+does not mention n.º 5. The new wording of art. 28.º-A n.º 5 of DL 220/2006 is not reflected.
+
+The PSU's general conditions are in art. 8.º of DL 166/2026 and include income and asset limits;
+those in art. 27.º are only the uplift's. The output summarises them for unemployment from 31
+December 2026 and when it asks for the date, but the program does **not check them**. The text
+for earlier unemployment only says the PSU is means-tested, and cites art. 27.º instead of art.
+8.º.
+
+Days that already met the qualifying period of an earlier unemployment benefit do not count
+towards a new one (art. 23.º n.º 2 of DL 220/2006). The program does **not remove** those days:
+leave them out of the days you declare.
 
 ### 5. No warranty
 

@@ -62,14 +62,14 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | Opção | O que indicar |
 |---|---|
 | `--idade` | a sua idade à data do desemprego |
-| `--dias-trabalho-24m` | **dias** de trabalho por conta de outrem com registo de remunerações nos 24 meses anteriores (o art. 22.º n.º 1 exige 360) |
+| `--dias-trabalho-24m` | **dias** de trabalho por conta de outrem com registo de remunerações nos 24 meses anteriores (o art. 22.º n.º 1 exige 360). **Não** conte os dias que já preencheram o prazo de garantia de uma prestação anterior (art. 23.º n.º 2): a ferramenta não os retira |
 | `--meses-com-registo` | **meses** com registo de remunerações antes do desemprego (art. 37.º n.º 1) — uma grandeza diferente dos dias acima |
 | `--remuneracao-total-12m` | R: total das remunerações registadas nos primeiros 12 meses civis que precedem o 2.º mês anterior ao do desemprego (art. 28.º n.º 4). Contam os subsídios de férias e de Natal devidos nesse período; compensações por cessação não |
 | `--anos-carreira-20` | anos com registo de remunerações nos últimos 20 anos (art. 37.º n.º 2). Opcional, mas sem ela a duração pode ser maior do que a mostrada |
 | `--atinge-rmmg` | junte-a se as remunerações mensais por trás de R atingiam o salário mínimo (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | se já recebeu prestações de desemprego (art. 37.º n.º 3); `sim` exige `--meses-apos-anterior` e `--anos-apos-anterior` |
 | `--facto CHAVE` | declara um facto de recusa; `--recusas` lista as chaves |
-| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano e, a partir de 2026-12-31, diz que o subsídio social foi revogado. Se a omitir numa corrida desse dia em diante, uma resposta que dependa do subsídio social pede-a |
+| `--data-desemprego AAAA-MM-DD` | o dia **seguinte** ao da cessação do contrato: um contrato que termina a 2026-12-30 dá desemprego a 2026-12-31 (art. 21.º n.º 1); para ex-pensionistas de invalidez a data é outra (n.º 2). Opcional; avisa quando o IAS e a RMMG do programa são de outro ano e, a partir de 2026-12-31, diz que o subsídio social foi revogado. Se a omitir numa corrida desse dia em diante, uma resposta que dependa do subsídio social pede-a |
 | `--caso FICHEIRO.json` | o caso inteiro em JSON, em vez das opções (não se pode misturar com elas) |
 
 Os seus números reais estão na Segurança Social Direta. A lista completa está em
@@ -147,13 +147,14 @@ social única (PSU), uma prestação do agregado sujeita a condição de recurso
 27.º do Decreto-Lei n.º 166/2026): completa a PSU do agregado até 80 % do IAS, só
 nos primeiros seis meses da PSU e — se não houve antes subsídio de desemprego —
 só com 120 dias de trabalho por conta de outrem nos 12 meses anteriores ao
-desemprego. Os prazos de garantia, montantes e períodos do subsídio de desemprego
+desemprego. A própria PSU depende ainda das condições gerais do art. 8.º do mesmo
+decreto-lei, entre elas limites de rendimentos e de património. Os prazos de garantia, montantes e períodos do subsídio de desemprego
 que esta ferramenta calcula não mudam. A saída já avisa, e há uma verificação que
 falha se deixar de avisar. **Declare a data** (`--data-desemprego`): a partir de
 2026-12-31 a saída diz que o subsídio social foi revogado e aponta antes a majoração da
 PSU, com as condições dela. **Sem data**, uma corrida desse dia em diante não adivinha:
 onde a resposta depende do subsídio social, a saída pede a data e diz porquê. O resto não
-muda. A ferramenta não calcula a PSU.
+muda. A ferramenta não calcula a PSU nem verifica as condições dela.
 
 ## O que se recusa a calcular
 
@@ -225,11 +226,11 @@ reais. Ver [`SECURITY.md`](SECURITY.md).
 
 ## Fontes
 
-- **DL n.º 220/2006, versão CONSOLIDADA** — arts. 8.º, 9.º, 22.º, 24.º, 28.º,
+- **DL n.º 220/2006, versão CONSOLIDADA** — arts. 8.º, 9.º, 21.º, 22.º, 23.º, 24.º, 28.º,
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, capturados verbatim em
   [`assets/law/`](assets/law/). Fonte: **Diário da República**, a fonte oficial —
   não uma compilação privada.
-- **DL n.º 166/2026, de 13 de agosto** — excertos dos arts. 27.º, 49.º, 61.º, 62.º e
+- **DL n.º 166/2026, de 13 de agosto** — excertos dos arts. 8.º, 27.º, 49.º, 61.º, 62.º e
   63.º, na mesma pasta: o fim do subsídio social e a majoração da PSU.
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.

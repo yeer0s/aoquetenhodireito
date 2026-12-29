@@ -256,7 +256,8 @@
                "meses_com_registo_apos_anterior": 18, "anos_carreira_apos_anterior": 1},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 650.00, "dias_total": 330},
       "recusas_esperadas": [],
-      "deve_conter": ["37.o n.o 3", "Prazo de garantia com prestacao anterior"],
+      "deve_conter": ["37.o n.o 3", "Prazo de garantia com prestacao anterior: pelo art. 23.o n.o 2, os periodos de registo de remuneracoes relevantes para o preenchimento de um prazo de garantia com atribuicao de prestacoes de desemprego NAO sao considerados para o prazo de garantia em nova situacao de desemprego.", "Este motor NAO retira esses dias: conta os que declarou.", "retire-os e volte a correr - sem eles pode NAO cumprir os 360 dias do art. 22.o n.o 1."],
+      "nao_pode_conter": ["podem voltar a contar", "Este motor nao o sabe"],
       "derivacao_manual": "Montante: 12000/360 = 33,333; 65% = 21,667; x30 = 650,00. Duracao pelo n.o 3: meses = min(60, 18) = 18 -> 35 anos, 15 <= 18 < 24 -> b) ii) = 330. Anos = min(12, 1) = 1 -> 1//5 = 0 quinquenios -> 0. Total 330. Contagem bruta (o calculo da v1.0.0): 60 >= 24 -> b) iii) 420 + 12//5 = 2 x 30 = 60 -> 480. Diferenca: 150 dias."
     },
 
@@ -422,7 +423,7 @@
       "recusas_esperadas": [],
       "deve_conter": [],
       "nao_pode_conter": ["REVOGADO", "CONSTANTES DE OUTRO ANO"],
-      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "120 dias quando o desemprego resulta de caducidade", "Va a Seguranca Social - pode ter direito a uma prestacao diferente.", "o subsidio social de desemprego acaba nessa data"]},
+      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "120 dias quando o desemprego resulta de caducidade", "Va a Seguranca Social - pode ter direito a uma prestacao diferente.", "o subsidio social de desemprego acaba nessa data", "quem ja o recebe mantem-no ate ao fim, art. 61.o n.o 2 desse decreto-lei; um pedido ainda pendente nao fica claramente abrangido"]},
       "derivacao_manual": "200 < 360. 2026-12-30 < 2026-12-31 -> os n.os 2 a 4 do art. 22.o ainda vigoram a data do desemprego."
     },
 
@@ -435,8 +436,8 @@
       "recusas_esperadas": [],
       "deve_conter": [],
       "nao_pode_conter": ["180 dias", "art. 22.o n.o 2", "art. 24.o", "caducidade", "pode ter direito a uma prestacao diferente"],
-      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "foi REVOGADO pelo Decreto-Lei n.o 166/2026 (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "art. 27.o do Decreto-Lei n.o 166/2026", "regime geral de seguranca social", "desemprego involuntario", "por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos de concessao (n.o 1)", "se nao houve atribuicao previa de subsidio de desemprego, tem de ter cumprido 120 dias de trabalho por conta de outrem", "nos 12 meses imediatamente anteriores a data do desemprego (n.o 3)", "uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o montante global da PSU (n.o 1)", "igual ou superior a 80 % do IAS (n.o 2)", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7)."]},
-      "derivacao_manual": "200 < 360. 2026-12-31 >= 2026-12-31 -> regime novo. Cada condicao exigida foi copiada do art. 27.o n.os 1 a 4 e 7 em assets/law/dl-166-2026.md."
+      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "foi REVOGADO pelo Decreto-Lei n.o 166/2026 (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "art. 27.o do Decreto-Lei n.o 166/2026", "regime geral de seguranca social", "desemprego involuntario", "por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos de concessao (n.o 1)", "se nao houve atribuicao previa de subsidio de desemprego, tem de ter cumprido 120 dias de trabalho por conta de outrem", "nos 12 meses imediatamente anteriores a data do desemprego (n.o 3)", "uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o montante global da PSU (n.o 1)", "igual ou superior a 80 % do IAS (n.o 2)", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7).", "Condicoes proprias da majoracao, que se juntam as condicoes gerais da PSU", "A propria PSU depende ainda das condicoes gerais do art. 8.o do mesmo decreto-lei, todas elas exigidas.", "residir em territorio nacional (al. a))", "os rendimentos do requerente e do agregado familiar serem inferiores ao valor da PSU (al. b))", "o patrimonio mobiliario de ambos nao ser superior a 60 vezes o IAS (al. c)), nem o valor dos bens moveis sujeitos a registo (al. d))", "por denuncia ou resolucao sem justa causa, ter decorrido pelo menos um ano ate ao requerimento da PSU, salvo se lhe tiver sido reconhecido o estatuto de vitima de violencia domestica (al. e))", "Leia o art. 8.o completo: este motor nao verifica nenhuma destas condicoes.", "Este motor nao calcula a PSU nem sabe se tem direito a ela", "quem ja recebia o subsidio social, voltou a trabalhar e perdeu esse emprego a partir de 31-12-2026. O art. 61.o n.o 2 do Decreto-Lei n.o 166/2026 protege os 'titulares' desse subsidio ate ao termo do periodo de concessao, e este motor nao sabe se isso abrange esse caso"]},
+      "derivacao_manual": "200 < 360. 2026-12-31 >= 2026-12-31 -> regime novo. Cada condicao da majoracao foi copiada do art. 27.o n.os 1 a 4 e 7, e cada condicao geral do art. 8.o n.o 1 als. a) a e), em assets/law/dl-166-2026.md."
     },
 
     {
@@ -489,7 +490,7 @@
       "recusas_esperadas": [],
       "deve_conter": [],
       "nao_pode_conter": ["180 dias", "art. 22.o n.o 2", "art. 24.o", "caducidade", "que declarou", "nao e anterior", "CONSTANTES DE OUTRO ANO"],
-      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "FALTA A DATA DO DESEMPREGO", "--data-desemprego", "o Decreto-Lei n.o 166/2026 REVOGOU esse subsidio (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "nao presume a data", "MAJORACAO POR DESEMPREGO", "art. 27.o do Decreto-Lei n.o 166/2026"]},
+      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "FALTA A DATA DO DESEMPREGO", "--data-desemprego", "o Decreto-Lei n.o 166/2026 REVOGOU esse subsidio (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "nao presume a data", "MAJORACAO POR DESEMPREGO", "art. 27.o do Decreto-Lei n.o 166/2026", "A data do desemprego e o dia SEGUINTE ao da cessacao do contrato (art. 21.o n.o 1 do Decreto-Lei n.o 220/2006): um contrato que cessa a 30-12-2026 da desemprego a 31-12-2026 (para ex-pensionistas de invalidez a data e outra, n.o 2).", "A quem ja e titular desse subsidio, o art. 61.o n.o 2 do mesmo decreto-lei garante a continuidade ate ao termo do periodo de concessao.", "ha dois pontos que o texto deixa em aberto e este motor nao decide: se essa garantia abrange um pedido ainda pendente, ou apresentado, depois dessa data; e que prestacao se segue a um subsidio de desemprego que se esgote depois dela.", "Para desemprego a partir de 31-12-2026 a via e outra.", "O art. 61.o n.o 2 do Decreto-Lei n.o 166/2026 protege os 'titulares' desse subsidio ate ao termo do periodo de concessao, e este motor nao sabe se isso abrange esse caso", "A propria PSU depende ainda das condicoes gerais do art. 8.o do mesmo decreto-lei", "Este motor nao calcula a PSU nem sabe se tem direito a ela"]},
       "derivacao_manual": "200 < 360. Dia da corrida 2026-12-31 >= 2026-12-31 e nenhuma data declarada -> falta a data de que a resposta depende."
     },
 
@@ -617,7 +618,7 @@
                "factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["foi REVOGADO pelo Decreto-Lei n.o 166/2026", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "120 dias de trabalho por conta de outrem", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7)."],
+      "deve_conter": ["foi REVOGADO pelo Decreto-Lei n.o 166/2026", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "120 dias de trabalho por conta de outrem", "primeiros seis meses de atribuicao da PSU (n.o 4)", "Nao e acumulavel com outras majoracoes previstas no mesmo decreto-lei, nem com subsidios de identica natureza atribuidos por outro regime de proteccao social de inscricao obrigatoria, por referencia ao mesmo beneficiario da majoracao (n.o 7).", "A propria PSU depende ainda das condicoes gerais do art. 8.o do mesmo decreto-lei", "Este motor nao calcula a PSU nem sabe se tem direito a ela", "O art. 61.o n.o 2 do Decreto-Lei n.o 166/2026 protege os 'titulares' desse subsidio ate ao termo do periodo de concessao, e este motor nao sabe se isso abrange esse caso"],
       "nao_pode_conter": ["24.o", "429.70", "escala de equivalencia"],
       "derivacao_manual": "2026-12-31 >= 2026-12-31 -> art. 62.o al. j) do DL 166/2026 revoga o art. 24.o do DL 220/2006."
     },
@@ -629,7 +630,7 @@
       "caso": {"factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["FALTA A DATA DO DESEMPREGO", "--data-desemprego", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026"],
+      "deve_conter": ["FALTA A DATA DO DESEMPREGO", "--data-desemprego", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "o dia SEGUINTE ao da cessacao do contrato (art. 21.o n.o 1 do Decreto-Lei n.o 220/2006)", "o art. 61.o n.o 2 do mesmo decreto-lei garante a continuidade", "se essa garantia abrange um pedido ainda pendente, ou apresentado, depois dessa data; e que prestacao se segue a um subsidio de desemprego que se esgote depois dela.", "Para desemprego a partir de 31-12-2026 a via e outra.", "O art. 61.o n.o 2 do Decreto-Lei n.o 166/2026 protege os 'titulares' desse subsidio ate ao termo do periodo de concessao, e este motor nao sabe se isso abrange esse caso", "A propria PSU depende ainda das condicoes gerais do art. 8.o do mesmo decreto-lei", "Este motor nao calcula a PSU nem sabe se tem direito a ela"],
       "nao_pode_conter": ["24.o", "429.70", "escala de equivalencia", "que declarou", "nao e anterior"],
       "derivacao_manual": "Dia da corrida 2026-12-31 >= 2026-12-31 e nenhuma data declarada -> falta a data de que a resposta depende."
     }

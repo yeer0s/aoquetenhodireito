@@ -74,11 +74,18 @@ def correr(hoje=None):
                        desemprego.analisar(c["caso"], const, hoje=dia))
 
     # ---- 1. o estatuto existe ---------------------------------------------
-    precisos = ["8.º", "9.º", "22.º", "24.º", "28.º", "29.º", "30.º", "35.º",
-                "36.º", "37.º", "38.º"]
+    precisos = ["8.º", "9.º", "21.º", "22.º", "23.º", "24.º", "28.º", "29.º", "30.º",
+                "35.º", "36.º", "37.º", "38.º"]
+    precisos166 = ["8.º", "27.º", "49.º", "61.º", "62.º", "63.º"]
     faltam = [a for a in precisos if ("### Artigo %s" % a) not in lei]
-    faltam += ["DL 166/2026 " + a for a in ("27.º", "49.º", "61.º", "62.º", "63.º")
+    faltam += ["DL 166/2026 " + a for a in precisos166
                if ("### Artigo %s " % a) not in lei166]
+    # O cabecalho de cada captura tem de listar esses mesmos artigos.
+    for rotulo, texto, artigos in (("DL 220/2006", lei, precisos),
+                                   ("DL 166/2026", lei166, precisos166)):
+        lista = re.search(r"\| Artigos capturados \|([^|\n]+)\|", texto)
+        listados = re.findall(r"\d+\.º", lista.group(1)) if lista else []
+        faltam += ["cabecalho do %s: %s" % (rotulo, a) for a in artigos if a not in listados]
     # Um artigo que uma porta de recusa cita tem de estar capturado OU declarado
     # como nao capturado no cabecalho da captura.
     linha = re.search(r"Artigos citados mas NÃO capturados \|([^|\n]+)\|", lei)
@@ -98,7 +105,11 @@ def correr(hoje=None):
 
     # Frases sem as quais o motor estaria a implementar um artigo que nao tem.
     ancoras = {
+        "21.º": "o dia imediatamente subsequente àquele em que se verificou a cessação do "
+                "contrato de trabalho",
         "22.º": "360 dias de trabalho por conta de outrem",
+        "23.º": "não são considerados para efeitos de prazo de garantia em nova situação de "
+                "desemprego",
         "28.º": "igual a 65 % da remuneração de referência",
         "29.º": "duas vezes e meia o valor do indexante",
         "37.º": "150 dias",
@@ -106,6 +117,16 @@ def correr(hoje=None):
     sem = [a for a, f in ancoras.items() if f not in lei]
     # O mesmo para o que a saida diz da PSU e da revogacao do subsidio social.
     sem += ["DL 166/2026: " + f for f in (
+        "O direito à PSU depende da verificação cumulativa",
+        "agregado familiar serem inferiores ao valor da PSU",
+        "O valor do património mobiliário do requerente e do seu agregado familiar não ser "
+        "superior a 60 vezes o valor do IAS",
+        "O valor dos bens móveis sujeitos a registo do requerente e do seu agregado familiar "
+        "não ser superior a 60 vezes o valor do IAS",
+        "ter decorrido, pelo menos, um ano, salvo se ao requerente tiver sido reconhecido o "
+        "estatuto de vítima de violência doméstica",
+        "2 - Aos titulares dos subsídios sociais de parentalidade e de desemprego é garantida "
+        "a continuidade do direito",
         "diferença entre 80 % do IAS e o montante global da PSU",
         "prazo de garantia de 120 dias de trabalho por conta de outrem",
         "exclusivamente durante os primeiros seis meses de atribuição da PSU",
@@ -714,6 +735,22 @@ def correr(hoje=None):
         out = desemprego.analisar(ok_caso, const, hoje=_dt.date(ano_hoje, 1, 1))
         if any("CONSTANTES DE OUTRO ANO" in a for a in out["avisos"]) != avisa:
             cli_falhas.append("aviso de constantes velhas errado em %d" % ano_hoje)
+    # A ajuda tambem diz lei. Compara-se sem espacos: o argparse parte as linhas consoante a
+    # largura do terminal.
+    rc, so, se = _cli(["--help"])
+    ajuda = "".join(so.split())
+    for frase in (
+            "o dia SEGUINTE ao da cessacao do contrato (art. 21.o n.o 1). Um contrato que "
+            "termina a 2026-12-30 da desemprego a 2026-12-31",
+            "Para ex-pensionistas de invalidez a data e outra (n.o 2)",
+            "a partir de 2026-12-31, para dizer que o subsidio social de desemprego foi "
+            "revogado (Decreto-Lei n.o 166/2026)",
+            "NAO inclua os dias que ja contaram para o prazo de garantia de uma prestacao de "
+            "desemprego anterior (art. 23.o n.o 2): o motor nao os retira"):
+        if rc != 0 or "".join(frase.split()) not in ajuda:
+            cli_falhas.append("a ajuda nao diz %r: rc=%r" % (frase, rc))
+    if re.search(r"vigor|vigente", ajuda):
+        cli_falhas.append("a ajuda diz que alguma coisa ainda esta em vigor")
     check("linha-de-comandos-falha-fechado", not cli_falhas, "; ".join(cli_falhas))
 
     # (g) A tabela do art. 37.o tem de cobrir TODA a grelha idade x meses. Um buraco
@@ -728,8 +765,16 @@ def correr(hoje=None):
     check("tabela-37-cobre-toda-a-grelha", not buracos, "buracos: %s" % buracos[:8])
 
     # ---- 6. honestidade do repositorio -------------------------------------
-    check("pontos-cegos-declarados", len(oracle.BLIND_SPOTS) >= 6,
-          "%d declarados" % len(oracle.BLIND_SPOTS))
+    pontos = " ".join(oracle.BLIND_SPOTS)
+    pontos_maus = ["falta %r" % s for s in (
+        "nao contam para um novo prazo de garantia (art. 23.o n.o 2). O motor NAO retira",
+        "As condicoes gerais da PSU estao no art. 8.o do DL n.o 166/2026",
+        "o motor NAO as verifica") if s not in pontos]
+    pontos_maus += ["ainda diz %r" % s for s in (
+        "nao diz se os dias ja tidos em conta", "esse art. 23.o nao esta capturado",
+        "nao enuncia essa condicao") if s in pontos]
+    check("pontos-cegos-declarados", len(oracle.BLIND_SPOTS) >= 6 and not pontos_maus,
+          "%d declarados; %s" % (len(oracle.BLIND_SPOTS), "; ".join(pontos_maus)))
     check("ponto-cego-do-tecto-liquido-declarado",
           any("29" in b and "IRS" in b and "n.o 2 tambem limita o piso" in b
               for b in oracle.BLIND_SPOTS),
@@ -765,16 +810,41 @@ def correr(hoje=None):
                  "menos euros", "fewer euros", "**menos** (euros ou dias)",
                  "declarar sem os números **rebenta**",
                  "always label the duration one too", "e a duração também**",
-                 "se preferir, arredonde", "não diz expressamente se o n.º 2"]
+                 "se preferir, arredonde", "não diz expressamente se o n.º 2",
+                 "porque o art. 27.º não enuncia", "because art. 27.º does not state",
+                 "que ele manda aplicar, não está capturado", "which it applies, is not captured"]
     inscrito = "inscrito no serviço público de emprego"
+    artigos_220 = "arts. 8.º, 9.º, 21.º, 22.º, 23.º, 24.º, 28.º,"
+    artigos_166 = "arts. 8.º, 27.º, 49.º, 61.º, 62.º"
+    dia_seguinte = ("um contrato que termina a 2026-12-30 dá desemprego a 2026-12-31 "
+                    "(art. 21.º n.º 1)")
     exigidas = {
-        ("SKILL.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "`sd-23`", "art. 37.º n.º 5"],
+        ("SKILL.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "`sd-23`", "art. 37.º n.º 5",
+                        artigos_220, artigos_166, dia_seguinte,
+                        "condições gerais do art. 8.º do mesmo decreto-lei",
+                        "com data anterior, a recusa `condicao_de_recursos` **não o diz**",
+                        "**não** contam para um novo prazo de garantia (art. 23.º n.º 2)"],
         ("README.md",): ["28.º-A", "registered with the public employment service",
-                         "art. 9.º n.º 7", "art. 8.º n.º 2", "art. 37.º n.º 5"],
+                         "art. 9.º n.º 7", "art. 8.º n.º 2", "art. 37.º n.º 5",
+                         artigos_220, artigos_166,
+                         "a contract ending 2026-12-30 means unemployment on 2026-12-31 "
+                         "(art. 21.º n.º 1)",
+                         "general conditions of art. 8.º of the same decree-law",
+                         "do **not** count days that already met the qualifying period of an "
+                         "earlier unemployment benefit (art. 23.º n.º 2)"],
         ("README.pt.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "art. 8.º n.º 2",
-                            "art. 37.º n.º 5"],
+                            "art. 37.º n.º 5", artigos_220, artigos_166, dia_seguinte,
+                            "condições gerais do art. 8.º do mesmo decreto-lei",
+                            "**não** conte os dias que já preencheram o prazo de garantia de "
+                            "uma prestação anterior (art. 23.º n.º 2)"],
         ("AVISO-FORMAL.md",): ["28.º-A", inscrito,
-                               "registered with the public employment service"],
+                               "registered with the public employment service",
+                               "as condições gerais da psu estão no art. 8.º",
+                               "o programa **não as verifica**",
+                               "the psu's general conditions are in art. 8.º",
+                               "the program does **not check them**",
+                               "o programa **não retira** esses dias",
+                               "the program does **not remove** those days"],
         ("DISCLAIMER.md",): ["28.º-A"],
         ("assets", "law", "dl-220-2006.md"): [],
         ("docs", "images", "limite-superior.svg"): ["28.º-A"],
@@ -786,6 +856,9 @@ def correr(hoje=None):
         doc_erros += ["%s ainda diz %r" % (caminho[-1], p) for p in proibidas if p in texto]
         doc_erros += ["%s nao diz %r" % (caminho[-1], p)
                       for p in frases if p.lower() not in texto]
+    # As condicoes do art. 27.o nao sao todas as da PSU: o comentario que o dizia nao volta.
+    if re.search(r"sem mais\W+nem\W+menos", _ler("scripts", "desemprego.py")):
+        doc_erros.append("desemprego.py ainda diz que o art. 27.o tem todas as condicoes")
     check("documentos-dizem-o-que-o-motor-faz", not doc_erros, "; ".join(doc_erros))
 
     # A contagem de verificacoes, em todos os sitios que a dizem.

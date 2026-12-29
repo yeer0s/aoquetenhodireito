@@ -155,9 +155,10 @@ BLIND_SPOTS = [
     "anterior) NAO e modelado: o texto nao diz como dias nao gozados se convertem em "
     "periodos de registo. So pode ALONGAR a duracao - o erro fica do lado seguro.",
 
-    "O art. 22.o n.o 1 capturado nao diz se os dias ja tidos em conta numa prestacao "
-    "anterior contam de novo para o prazo de garantia. Com --beneficio-anterior o "
-    "motor avisa; nao decide.",
+    "Os dias que ja preencheram o prazo de garantia de uma prestacao de desemprego anterior "
+    "nao contam para um novo prazo de garantia (art. 23.o n.o 2). O motor NAO retira esses "
+    "dias: usa os declarados. Com --beneficio-anterior a saida avisa; sem ele, so a ajuda "
+    "de --dias-trabalho-24m o diz.",
 
     "O art. 36.o n.o 5 (dias deduzidos ao periodo de concessao por requerimento ou "
     "provas fora de prazo, nas situacoes do art. 72.o n.o 2, nao capturado) NAO e "
@@ -183,8 +184,8 @@ BLIND_SPOTS = [
     "concessao, e nao diz o que acontece a esse periodo depois da retoma. O motor nao decide.",
 
     "O art. 27.o n.o 5 do DL n.o 166/2026 manda aplicar o art. 23.o do DL n.o 220/2006 aos "
-    "dias de registo 'referidos nos n.os 2 e 3', mas o n.o 2 nao refere dias nenhuns; e "
-    "esse art. 23.o nao esta capturado. A saida nao menciona o n.o 5.",
+    "dias de registo 'referidos nos n.os 2 e 3', mas o n.o 2 nao refere dias nenhuns. A "
+    "saida nao menciona o n.o 5.",
 
     "O montante e a duracao da PSU (arts. 25.o e 30.o do DL n.o 166/2026) nao estao "
     "capturados nem sao calculados.",
@@ -193,11 +194,11 @@ BLIND_SPOTS = [
     "manutencao da majoracao quando o conjuge deixa de ser titular do subsidio) nao esta "
     "reflectida no motor nem na saida.",
 
-    "O texto para desemprego anterior a 31-12-2026 diz que a PSU tem condicao de recursos; "
-    "o texto novo nao o diz. O art. 27.o do DL n.o 166/2026, o que esta capturado, nao "
-    "enuncia essa condicao: diz que a majoracao e a diferenca entre 80 % do IAS e o montante "
-    "global da PSU (n.o 1) e que nao ha majoracao quando esse montante e igual ou superior "
-    "a 80 % do IAS (n.o 2).",
+    "As condicoes gerais da PSU estao no art. 8.o do DL n.o 166/2026 e incluem limites de "
+    "rendimentos e de patrimonio; as do art. 27.o sao so as da majoracao. A saida resume-as "
+    "para desemprego a partir de 31-12-2026 e quando pede a data, mas o motor NAO as "
+    "verifica. O texto para desemprego anterior diz apenas que a PSU tem condicao de "
+    "recursos, e cita o art. 27.o em vez do art. 8.o.",
 
     "As constantes (IAS, RMMG) mudam todos os anos. sweep.py falha quando o ano das "
     "constantes fica para tras do ano do sistema, mas isso deteta a passagem do ano - "

@@ -380,7 +380,133 @@ def m_sem_tecto_do_iliquido():
     return lambda: setattr(desemprego, "montante_mensal", orig)
 
 
+def _trocar(valor, antigo, novo):
+    """Troca texto em todas as strings de uma saida (dicts e listas incluidos)."""
+    if isinstance(valor, str):
+        return valor.replace(antigo, novo)
+    if isinstance(valor, dict):
+        return {k: _trocar(v, antigo, novo) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_trocar(v, antigo, novo) for v in valor]
+    return valor
+
+
+def _m_frase(antigo, novo=""):
+    """Fábrica: uma frase da saída desaparece ou é invertida. Se a frase já não existir, o
+    mutante não muda nada e SOBREVIVE: fica à vista."""
+    return lambda: _patch_analisar(lambda out: _trocar(out, antigo, novo))
+
+
+def _m_atributo(modulo, nome, antigo, novo):
+    """Fábrica: o mesmo numa constante de texto (ou lista de textos) de um módulo."""
+    def aplicar():
+        orig = getattr(modulo, nome)
+        setattr(modulo, nome, _trocar(orig, antigo, novo))
+        return lambda: setattr(modulo, nome, orig)
+    return aplicar
+
+
+def _m_documento(ficheiro, antigo, novo):
+    """Fábrica: o mesmo num ficheiro do repositório, tal como o sweep o lê."""
+    def aplicar():
+        orig = sweep._ler
+
+        def patched(*p):
+            texto = orig(*p)
+            return texto.replace(antigo, novo) if p[-1] == ficheiro else texto
+        sweep._ler = patched
+        return lambda: setattr(sweep, "_ler", orig)
+    return aplicar
+
+
+GOLDEN_TEXTO = "golden-cita-o-que-tem-de-citar"
+DOCUMENTOS = "documentos-dizem-o-que-o-motor-faz"
+AJUDA = "linha-de-comandos-falha-fechado"
+
 MUTANTES = [
+    # DL 166/2026, art. 61.o n.o 2: quem ja e titular, e o caso que fica por decidir.
+    ("sem-a-frase-do-61-2",
+     _m_frase("A quem ja e titular desse subsidio, o art. 61.o n.o 2 do mesmo decreto-lei "
+              "garante a continuidade ate ao termo do periodo de concessao. "), GOLDEN_TEXTO),
+    ("frase-do-61-cita-o-n1",
+     _m_frase("o art. 61.o n.o 2 do mesmo", "o art. 61.o n.o 1 do mesmo"), GOLDEN_TEXTO),
+    ("61-2-na-vespera-cita-o-n1",
+     _m_frase("art. 61.o n.o 2 desse", "art. 61.o n.o 1 desse"), GOLDEN_TEXTO),
+    ("regresso-ao-trabalho-cita-o-n1",
+     _m_frase("O art. 61.o n.o 2 do Decreto-Lei", "O art. 61.o n.o 1 do Decreto-Lei"),
+     GOLDEN_TEXTO),
+    ("sem-regresso-ao-trabalho", _m_frase(desemprego.REGRESSO_AO_TRABALHO), GOLDEN_TEXTO),
+    ("regresso-ao-trabalho-decidido",
+     _m_frase("este motor nao sabe se isso abrange", "isso abrange"), GOLDEN_TEXTO),
+    ("pontos-em-aberto-decididos",
+     _m_frase("e este motor nao decide: se essa", "e este motor decide: se essa"),
+     GOLDEN_TEXTO),
+    ("sem-pedido-pendente",
+     _m_frase("se essa garantia abrange um pedido ainda pendente, ou apresentado, depois "
+              "dessa data; e "), GOLDEN_TEXTO),
+    ("sem-subsidio-que-se-esgota",
+     _m_frase("; e que prestacao se segue a um subsidio de desemprego que se esgote depois "
+              "dela"), GOLDEN_TEXTO),
+    ("sem-a-via-e-outra",
+     _m_frase("Para desemprego a partir de 31-12-2026 a via e outra. "), GOLDEN_TEXTO),
+    # A PSU: nem calculada, nem so com as condicoes do art. 27.o.
+    ("sem-nao-calcula-a-psu",
+     _m_frase("Este motor nao calcula a PSU nem sabe", "Este motor nao sabe"), GOLDEN_TEXTO),
+    ("psu-sem-condicoes-gerais",
+     _m_frase("depende ainda das condicoes gerais", "nao depende das condicoes gerais"),
+     GOLDEN_TEXTO),
+    ("psu-condicoes-do-27-completas",
+     _m_frase("Condicoes proprias da majoracao, que se juntam as condicoes gerais da PSU "
+              "indicadas a seguir:", "Condicoes:"), GOLDEN_TEXTO),
+    ("psu-sem-limite-de-rendimentos",
+     _m_frase("serem inferiores ao valor da PSU", "serem superiores ao valor da PSU"),
+     GOLDEN_TEXTO),
+    ("psu-sem-excepcao-da-vitima",
+     _m_frase("salvo se lhe tiver sido", "mesmo que lhe tenha sido"), GOLDEN_TEXTO),
+    ("psu-condicoes-verificadas",
+     _m_frase("este motor nao verifica nenhuma destas condicoes",
+              "este motor verifica estas condicoes"), GOLDEN_TEXTO),
+    # Art. 21.o n.o 1: a data do desemprego.
+    ("pedido-da-data-no-dia-da-cessacao",
+     _m_frase("o dia SEGUINTE ao da cessacao", "o dia da cessacao"), GOLDEN_TEXTO),
+    ("ajuda-data-no-dia-da-cessacao",
+     _m_atributo(desemprego, "AJUDA_DATA_DESEMPREGO", "o dia SEGUINTE ao da", "o dia da"),
+     AJUDA),
+    ("ajuda-social-ainda-em-vigor",
+     _m_atributo(desemprego, "AJUDA_DATA_DESEMPREGO", "foi revogado", "continua em vigor"),
+     AJUDA),
+    # Art. 23.o n.o 2: dias ja usados num prazo de garantia anterior.
+    ("dias-anteriores-voltam-a-contar",
+     _m_frase("NAO sao considerados para o prazo", "sao considerados para o prazo"),
+     GOLDEN_TEXTO),
+    ("motor-diz-que-retira-os-dias",
+     _m_frase("Este motor NAO retira esses dias", "Este motor retira esses dias"),
+     GOLDEN_TEXTO),
+    ("ajuda-inclui-dias-anteriores",
+     _m_atributo(desemprego, "AJUDA_DIAS_TRABALHO", "NAO inclua", "Inclua"), AJUDA),
+    # Os mesmos factos nos documentos e nos pontos cegos.
+    ("pontos-cegos-dias-voltam-a-contar",
+     _m_atributo(sweep.oracle, "BLIND_SPOTS", "nao contam para um novo", "contam para um novo"),
+     "pontos-cegos-declarados"),
+    ("pontos-cegos-psu-verificada",
+     _m_atributo(sweep.oracle, "BLIND_SPOTS", "o motor NAO as verifica", "o motor verifica-as"),
+     "pontos-cegos-declarados"),
+    ("readme-data-no-dia-da-cessacao",
+     _m_documento("README.md", "means unemployment on 2026-12-31",
+                  "means unemployment on 2026-12-30"), DOCUMENTOS),
+    ("readme-pt-data-no-dia-da-cessacao",
+     _m_documento("README.pt.md", "dá desemprego a 2026-12-31", "dá desemprego a 2026-12-30"),
+     DOCUMENTOS),
+    ("skill-data-no-dia-da-cessacao",
+     _m_documento("SKILL.md", "dá desemprego a 2026-12-31", "dá desemprego a 2026-12-30"),
+     DOCUMENTOS),
+    ("skill-recusa-ja-o-diz", _m_documento("SKILL.md", "**não o diz**", "também o diz"),
+     DOCUMENTOS),
+    ("aviso-dias-retirados",
+     _m_documento("AVISO-FORMAL.md", "**não retira** esses dias", "retira esses dias"),
+     DOCUMENTOS),
+    ("captura-sem-o-art-23",
+     _m_documento("dl-220-2006.md", "### Artigo 23.º", "### Artigo"), "lei-artigos-capturados"),
     ("aviso-limite-superior-vazio", _m_aviso_vazio("este_valor_e_um_limite_superior"),
      "valor-sempre-rotulado-como-limite-superior"),
     ("aviso-requerimento-vazio", _m_aviso_vazio("prazos_a_nao_perder"),
