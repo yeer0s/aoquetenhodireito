@@ -1,7 +1,8 @@
 {
   "_meta": {
-    "versao": "1.1.0",
-    "data": "2026-09-28",
+    "versao": "1.2.0",
+    "data": "2026-12-29",
+    "campos_de_texto": "`deve_conter` e `nao_pode_conter` sao procurados em TODA a saida (JSON); `deve_conter_em` procura dentro de UM campo da saida. Um artigo e sempre exigido na forma em que e citado (`37.o n.o 1 al. b) i)`), nunca por dois digitos soltos: `36` passa com `360 dias`.",
     "constantes": "IAS 537,13 (2026) · RMMG 920,00 (2026)",
     "derivacao": "Cada caso foi derivado A MAO a partir do texto legal capturado em assets/law/, e o valor esperado escrito ANTES de correr o motor. O motor tem de o alcancar.",
     "oraculo_de_flags": "`recusas_esperadas` e um conjunto EXACTO. Uma recusa a mais reprova tanto quanto uma a menos.",
@@ -17,7 +18,12 @@
                "remuneracoes_atingem_rmmg": true},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 910.00, "dias_total": 480},
       "recusas_esperadas": [],
-      "deve_conter": ["29", "36"],
+      "deve_conter": ["art. 29.o n.o 2", "art. 36.o n.o 1", "28.o-A", "art. 9.o n.o 2 al. b)", "art. 9.o n.o 7", "LIMITE SUPERIOR"],
+      "nao_pode_conter": ["Nunca maior", "e nunca mais"],
+      "deve_conter_em": {
+        "este_valor_e_um_limite_superior": ["IMPORTANTE - 910.00 EUR", "ILIQUIDO (1400.00 EUR/mes)"],
+        "majoracao_art_28_A": ["subsidio por cessacao de atividade profissional (n.o 1)", "desempregado sem subsidio e inscrito", "servico publico de emprego (n.os 2 e 3)", "para cada beneficiario (n.o 4)", "requerimento e de prova das condicoes (n.o 7)"],
+        "esta_estimativa_assume": ["art. 8.o n.o 1", "art. 8.o n.o 2"]},
       "derivacao_manual": "16800/360 = 46,6667 EUR/dia. 65% = 30,3333. x30 = 910,00, dentro de [537,13 ; 1342,83]. Duracao: 35 anos + 24 meses -> 420 dias (37.o n.o 1 b) iii). Carreira 12 anos -> 2 quinquenios x 30 dias = 60. Total 480."
     },
 
@@ -29,19 +35,20 @@
                "remuneracoes_atingem_rmmg": true},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1342.83, "dias_total": 720},
       "recusas_esperadas": [],
-      "deve_conter": ["29"],
+      "deve_conter": ["Art. 29.o n.o 1: tecto de 2,5 x IAS"],
       "derivacao_manual": "100000/360 = 277,78. 65% = 180,56. x30 = 5416,67 -> cortado a 2,5 x 537,13 = 1342,825 -> 1342,83 (2 casas). Duracao: 45 anos + 30 meses -> 540 (c) iii). Carreira 20 anos -> 4 quinquenios x 45 = 180. Total 720."
     },
 
     {
       "id": "sd-03-piso-1-IAS",
-      "porque_existe": "Salario baixo sem confirmacao de RMMG: o piso do art. 29.o n.o 1 e 1 x IAS.",
+      "porque_existe": "Salario baixo sem confirmacao de RMMG: o piso do art. 29.o n.o 1 e 1 x IAS - mas o n.o 3 proibe, EM QUALQUER CASO, que o subsidio exceda o valor liquido da remuneracao de referencia, e o liquido nunca passa o iliquido (500 EUR/mes).",
       "caso": {"idade": 25, "dias_trabalho_24m": 400, "meses_com_registo": 14,
                "remuneracao_total_12m": 6000, "anos_carreira_ultimos_20": 2},
-      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 537.13, "dias_total": 150},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 500.00, "dias_total": 150},
       "recusas_esperadas": [],
-      "deve_conter": ["29"],
-      "derivacao_manual": "6000/360 = 16,667. 65% = 10,833. x30 = 325,00 < 537,13 -> elevado ao piso. Duracao: 25 anos + 14 meses -> 150 (a) i). Carreira 2 anos -> 0 quinquenios. Total 150."
+      "deve_conter": ["Art. 29.o n.o 1: piso de 1 x IAS", "Art. 29.o n.o 3:", "500.00 EUR/mes"],
+      "nao_pode_conter": ["sobe ate"],
+      "derivacao_manual": "6000/360 = 16,667. 65% = 10,833. x30 = 325,00 < 537,13 -> elevado ao piso de 537,13 (n.o 1). Tecto do n.o 3 sobre o iliquido: 6000/12 = 500,00 < 537,13 -> reduzido a 500,00. RMMG sem resposta: com ela seria min(617,70 ; 500,00) = 500,00, igual - logo a saida NAO diz que o valor pode subir. Duracao: 25 anos + 14 meses -> 150 (a) i). Carreira 2 anos -> 0 quinquenios. Total 150."
     },
 
     {
@@ -50,10 +57,10 @@
       "caso": {"idade": 25, "dias_trabalho_24m": 400, "meses_com_registo": 14,
                "remuneracao_total_12m": 6000, "anos_carreira_ultimos_20": 2,
                "remuneracoes_atingem_rmmg": true},
-      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 617.70, "dias_total": 150},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 500.00, "dias_total": 150},
       "recusas_esperadas": [],
-      "deve_conter": ["29"],
-      "derivacao_manual": "Mesmo caso do sd-03 mas com a RMMG confirmada: 1,15 x 537,13 = 617,6995 -> 617,70. Sem confirmacao dava 537,13 - uma diferenca de 80,57 EUR/mes que o utilizador so recebe se declarar o facto."
+      "deve_conter": ["Art. 29.o n.o 5:", "Art. 29.o n.o 3:", "500.00 EUR/mes"],
+      "derivacao_manual": "Mesmo caso do sd-03 mas com a RMMG confirmada: o piso sobe a 1,15 x 537,13 = 617,6995 -> 617,70 (n.o 5). Tecto do n.o 3 sobre o iliquido: 6000/12 = 500,00 < 617,70 -> reduzido a 500,00: o n.o 3 vence tambem o piso do n.o 5. O piso de 1,15 x IAS sem corte esta no sd-29 e no sd-30."
     },
 
     {
@@ -63,7 +70,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
       "recusas_esperadas": [],
-      "deve_conter": ["22", "180", "120"],
+      "deve_conter": ["22.o n.o 1", "art. 22.o n.o 2", "180 dias em 12 meses", "120 dias quando"],
       "derivacao_manual": "359 < 360. Tem de encaminhar para o subsidio social."
     },
 
@@ -74,7 +81,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 650.00, "dias_total": 180},
       "recusas_esperadas": [],
-      "deve_conter": ["22"],
+      "deve_conter": ["22.o n.o 1"],
       "derivacao_manual": "12000/360 = 33,333. 65% = 21,667. x30 = 650,00, dentro dos limites. Duracao: 35 anos + 12 meses -> 180 (b) i). Sem quinquenios declarados."
     },
 
@@ -85,7 +92,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 650.00, "dias_total": 180},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. b) i)"],
       "derivacao_manual": "30 anos -> alinea b). 10 meses < 15 -> b) i) = 180 dias."
     },
 
@@ -96,7 +103,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 650.00, "dias_total": 150},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. a) i)"],
       "derivacao_manual": "29 anos -> alinea a). 10 meses < 15 -> a) i) = 150 dias."
     },
 
@@ -107,7 +114,7 @@
                "remuneracao_total_12m": 20000, "anos_carreira_ultimos_20": 9},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1083.33, "dias_total": 585},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. c) iii)", "37.o n.o 2 al. b)"],
       "derivacao_manual": "20000/360 = 55,556. 65% = 36,111. x30 = 1083,33 (< tecto 1342,83). Duracao: 45 anos + 24 meses -> 540 (c) iii). 9 anos // 5 = 1 quinquenio x 45 = 45. Total 585."
     },
 
@@ -118,7 +125,7 @@
                "remuneracao_total_12m": 24000, "anos_carreira_ultimos_20": 20},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1300.00, "dias_total": 780},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) iii)", "37.o n.o 2 al. c)"],
       "derivacao_manual": "24000/360 = 66,667. 65% = 43,333. x30 = 1300,00 (< tecto). Duracao: 55 anos + 24 meses -> 540 (d) iii). 20 // 5 = 4 quinquenios x 60 = 240. Total 780."
     },
 
@@ -129,7 +136,7 @@
                "remuneracao_total_12m": 24000, "anos_carreira_ultimos_20": 30},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1300.00, "dias_total": 780},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) iii)", "37.o n.o 2 al. c)"],
       "derivacao_manual": "24000/360 = 66,667. 65% = 43,333. x30 = 1300,00. Duracao: 540 (d) iii) + min(30,20)//5 = 4 quinquenios x 60 = 240. Total 780 - o maximo legal da faixa."
     },
 
@@ -140,7 +147,7 @@
                "remuneracao_total_12m": 24000, "anos_carreira_ultimos_20": 20},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1300.00, "dias_total": 780},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) iii)", "37.o n.o 2 al. c)"],
       "derivacao_manual": "20//5 = 4 quinquenios x 60 = 240. 540+240 = 780. Igual ao sd-11."
     },
 
@@ -151,7 +158,7 @@
                "remuneracao_total_12m": 24000, "anos_carreira_ultimos_20": 19},
       "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1300.00, "dias_total": 720},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) iii)", "37.o n.o 2 al. c)"],
       "derivacao_manual": "19//5 = 3 quinquenios x 60 = 180. 540+180 = 720."
     },
 
@@ -162,7 +169,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 210},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. a) ii)"],
       "derivacao_manual": "< 30 anos, 15 <= 18 < 24 -> a) ii) = 210 dias. Sem quinquenios."
     },
 
@@ -173,7 +180,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 330},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. a) iii)"],
       "derivacao_manual": "< 30 anos, 26 >= 24 -> a) iii) = 330 dias."
     },
 
@@ -184,7 +191,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 330},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. b) ii)"],
       "derivacao_manual": "30-39 anos, 15 <= 20 < 24 -> b) ii) = 330 dias."
     },
 
@@ -195,7 +202,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 210},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. c) i)"],
       "derivacao_manual": "40-49 anos, 12 < 15 -> c) i) = 210 dias."
     },
 
@@ -206,7 +213,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 360},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. c) ii)"],
       "derivacao_manual": "40-49 anos, 15 <= 18 < 24 -> c) ii) = 360 dias."
     },
 
@@ -217,7 +224,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 270},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) i)"],
       "derivacao_manual": "50+ anos, 12 < 15 -> d) i) = 270 dias."
     },
 
@@ -228,7 +235,7 @@
                "remuneracao_total_12m": 12000},
       "esperado": {"estado": "TEM_DIREITO", "dias_total": 480},
       "recusas_esperadas": [],
-      "deve_conter": ["37"],
+      "deve_conter": ["37.o n.o 1 al. d) ii)"],
       "derivacao_manual": "50+ anos, 15 <= 18 < 24 -> d) ii) = 480 dias."
     },
 
@@ -312,6 +319,93 @@
     },
 
     {
+      "id": "sd-27-piso-1-IAS-abaixo-do-iliquido",
+      "porque_existe": "Guarda contra cortar de mais. Com 600 EUR iliquidos por mes o piso de 1 x IAS (537,13) fica ABAIXO do iliquido, logo o tecto do n.o 3 nao lhe toca. Um min(valor, 0,75 x R/12) daria 450,00, abaixo do minimo que a parte final do n.o 1 protege contra o n.o 2. E, com a RMMG sem resposta, a saida tem de dizer para quanto o valor subiria: 600,00, ja depois do tecto do n.o 3.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 7200, "anos_carreira_ultimos_20": 12},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 537.13, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["Art. 29.o n.o 1: piso de 1 x IAS"],
+      "nao_pode_conter": ["Art. 29.o n.o 3:"],
+      "deve_conter_em": {"este_valor_e_um_limite_superior": ["eleva este valor ate 600.00 EUR", "--atinge-rmmg"]},
+      "derivacao_manual": "7200/360 = 20,00. 65% = 13,00. x30 = 390,00 < 537,13 -> piso 537,13. Iliquido mensal 7200/12 = 600,00 >= 537,13 -> o n.o 3 nao corta. Se atingisse a RMMG: max(537,13 ; 617,70) = 617,70, cortado pelo n.o 3 a 600,00 -> a saida nomeia 600,00. Duracao igual ao sd-01: 420 + 2 x 30 = 480."
+    },
+
+    {
+      "id": "sd-28-piso-majorado-cortado-pelo-iliquido",
+      "porque_existe": "O piso de 1,15 x IAS (617,70) fica acima do iliquido mensal (600,00): o n.o 3 corta-o a 600,00, e nao a 537,13 nem a 450,00.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 7200, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 600.00, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["Art. 29.o n.o 5:", "Art. 29.o n.o 3:", "600.00 EUR/mes"],
+      "derivacao_manual": "390,00 -> piso 537,13 -> piso majorado 617,70 (n.o 5) -> tecto do n.o 3 sobre o iliquido: 7200/12 = 600,00 < 617,70 -> 600,00."
+    },
+
+    {
+      "id": "sd-29-piso-majorado-sem-corte-dos-75pc",
+      "porque_existe": "O n.o 5 aplica-se sem prejuizo dos limites do decreto-lei: o tecto de 75 % do liquido (n.o 2) tambem limita o piso majorado, cedendo so perante o minimo de 1 x IAS. O motor nao conhece o liquido e nao calcula esse tecto, logo mostra 617,70 e tem de dizer que o valor real pode ser menor. Guarda tambem contra um min(valor, 0,75 x 700) sobre o iliquido, que daria 525,00, abaixo de 1 x IAS.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 8400, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 617.70, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["Art. 29.o n.o 5:", "sem prejuizo dos limites do decreto-lei", "tambem limitam este piso", "o valor real pode ser menor"],
+      "nao_pode_conter": ["Art. 29.o n.o 3:", "nao diz expressamente"],
+      "derivacao_manual": "8400/360 = 23,333. 65% = 15,167. x30 = 455,00 -> piso 537,13 -> piso majorado 1,15 x 537,13 = 617,6995 -> 617,70. Iliquido mensal 8400/12 = 700,00 >= 617,70 -> o n.o 3 nao corta. Total 617,70."
+    },
+
+    {
+      "id": "sd-30-rmmg-exacta-piso-majorado",
+      "porque_existe": "O caso real do n.o 5: 920 EUR x 12 = 11040. 65 % dao 598,00, abaixo de 1,15 x IAS, e o piso majorado eleva a 617,70.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 11040, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 617.70, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["Art. 29.o n.o 5:"],
+      "nao_pode_conter": ["Art. 29.o n.o 3:", "sobe ate"],
+      "derivacao_manual": "11040/360 = 30,667. 65% = 19,933. x30 = 598,00 >= 537,13 (sem piso do n.o 1) e < 617,70 -> piso majorado 617,70. Iliquido mensal 920,00 -> o n.o 3 nao corta."
+    },
+
+    {
+      "id": "sd-31-rmmg-sem-resposta-o-valor-pode-subir",
+      "porque_existe": "Sem --atinge-rmmg este caso da 598,00 e com ela 617,70: a frase que afirma o limite superior tem de dizer que o valor pode subir, e para quanto.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 11040, "anos_carreira_ultimos_20": 12},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 598.00, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["sobe ate 617.70 EUR"],
+      "deve_conter_em": {"este_valor_e_um_limite_superior": ["eleva este valor ate 617.70 EUR", "--atinge-rmmg", "28.o-A"]},
+      "derivacao_manual": "598,00 (ver sd-30), sem piso majorado porque a RMMG nao foi confirmada. Se fosse: max(598,00 ; 617,70) = 617,70, abaixo do iliquido de 920,00 -> a saida nomeia 617,70."
+    },
+
+    {
+      "id": "sd-32-rmmg-sem-resposta-mas-irrelevante",
+      "porque_existe": "O par do anterior: com 30000 EUR o valor ja esta no tecto de 2,5 x IAS e o piso de 1,15 x IAS nao o pode elevar: a nota seria ruido que ensina a ignorar o aviso.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 30000, "anos_carreira_ultimos_20": 12},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 1342.83, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["Art. 29.o n.o 1: tecto de 2,5 x IAS", "28.o-A"],
+      "nao_pode_conter": ["617.70", "sobe ate", "--atinge-rmmg"],
+      "derivacao_manual": "30000/360 = 83,333. 65% = 54,167. x30 = 1625,00 > 2,5 x 537,13 = 1342,825 -> 1342,83 (como no sd-02). Iliquido mensal 2500,00 -> o n.o 3 nao corta. Com a RMMG confirmada: max(1342,83 ; 617,70) = 1342,83, igual -> nenhuma nota."
+    },
+
+    {
+      "id": "sd-33-data-de-outro-ano-avisa",
+      "porque_existe": "As constantes sao de um ano: um caso datado de outro ano tem de receber um aviso.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true, "data_desemprego": "2025-06-30"},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 910.00, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["CONSTANTES DE OUTRO ANO", "2025-06-30"],
+      "derivacao_manual": "Igual ao sd-01 (910,00 ; 480 dias): o motor NAO troca de constantes - nao tem as de 2025 verificadas - limita-se a avisar que o IAS e a RMMG usados sao os de 2026."
+    },
+
+    {
       "id": "rec-01-trabalhador-independente",
       "porque_existe": "O DL 220/2006 cobre `trabalhadores por conta de outrem`. Aplicar estes numeros a um independente daria um resultado confiante e errado.",
       "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
@@ -319,7 +413,7 @@
                "factos": {"trabalhador_independente": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["trabalhador_independente"],
-      "deve_conter": ["8"],
+      "deve_conter": ["8.o n.o 1"],
       "derivacao_manual": "Recusa por art. 8.o n.o 1."
     },
 
@@ -331,8 +425,8 @@
                "factos": {"saida_voluntaria_sem_justa_causa": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["saida_voluntaria_sem_justa_causa"],
-      "deve_conter": ["9", "JUSTA CAUSA"],
-      "derivacao_manual": "Recusa por art. 9.o n.o 6, com a ressalva da al. c) do n.o 1."
+      "deve_conter": ["9.o n.o 6", "art. 9.o n.o 7", "JUSTA CAUSA", "violencia domestica"],
+      "derivacao_manual": "Recusa por art. 9.o n.o 6, com duas ressalvas: a al. c) do n.o 1 (justa causa) e o n.o 7 (denuncia pelo trabalhador com o estatuto de vitima de violencia domestica E desemprego involuntario)."
     },
 
     {
@@ -343,7 +437,7 @@
                "factos": {"condicao_de_recursos": true}},
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["condicao_de_recursos"],
-      "deve_conter": ["24", "429.70"],
+      "deve_conter": ["24.o n.o 2", "429.70"],
       "derivacao_manual": "Recusa por art. 24.o n.o 2. Indicativo: 80% de 537,13 = 429,704 -> 429,70."
     },
 
@@ -357,8 +451,45 @@
       "esperado": {"estado": "RECUSA"},
       "recusas_esperadas": ["nao_reside_em_portugal", "subsidio_parcial",
                             "trabalhador_independente"],
-      "deve_conter": [],
+      "deve_conter": ["8.o n.o 1", "Arts. 27.o, 33.o e 39.o"],
       "derivacao_manual": "Tres portas, tres recusas."
+    },
+
+    {
+      "id": "rec-05-ex-pensionista-de-invalidez",
+      "porque_existe": "Art. 8.o n.o 3: montantes e data de inicio proprios, que o motor nao modela.",
+      "caso": {"idade": 50, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800,
+               "factos": {"ex_pensionista_invalidez": true}},
+      "esperado": {"estado": "RECUSA"},
+      "recusas_esperadas": ["ex_pensionista_invalidez"],
+      "deve_conter": ["8.o n.o 3"],
+      "derivacao_manual": "Recusa por art. 8.o n.o 3: regime proprio, nao modelado."
+    },
+
+    {
+      "id": "rec-06-despedimento-imputavel-sem-accao",
+      "porque_existe": "Art. 9.o n.o 2 al. a): com justa causa por facto imputavel ao trabalhador, a presuncao de desemprego involuntario so opera com prova da propositura de accao judicial.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800,
+               "factos": {"despedimento_por_facto_imputavel_sem_accao": true}},
+      "esperado": {"estado": "RECUSA"},
+      "recusas_esperadas": ["despedimento_por_facto_imputavel_sem_accao"],
+      "deve_conter": ["9.o n.o 2 al. a)", "accao judicial"],
+      "derivacao_manual": "Recusa por art. 9.o n.o 2 al. a)."
+    },
+
+    {
+      "id": "rec-07-facto-falso-nao-recusa",
+      "porque_existe": "Um facto declarado como false nao e uma recusa. Par dos casos acima: prova que a porta le o VALOR e nao a presenca da chave.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true,
+               "factos": {"trabalhador_independente": false}},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 910.00, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["28.o-A"],
+      "derivacao_manual": "Igual ao sd-01."
     }
 
   ]

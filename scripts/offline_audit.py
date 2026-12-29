@@ -47,7 +47,7 @@ FORBIDDEN_MODULES = {
     "socket", "ssl", "http", "urllib", "urllib2", "urllib3", "requests", "httpx",
     "aiohttp", "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc",
     "subprocess", "multiprocessing", "ctypes", "webbrowser", "asyncio",
-    "socketserver", "wsgiref", "paramiko", "boto3",
+    "socketserver", "wsgiref", "paramiko", "boto3", "pty",
 }
 
 # Builtins that execute text as code. `compile` is intentionally NOT here:
@@ -72,9 +72,11 @@ FORBIDDEN_MODULES_ATTR_ONLY = {"importlib"}
 
 
 class Auditor(ast.NodeVisitor):
-    def __init__(self, path):
+    def __init__(self, path, aliases=None):
         self.path = path
         self.findings = []
+        # local name -> real module, e.g. {"o": "os"} for `import os as o`.
+        self.aliases = aliases or {}
 
     def _flag(self, node, what):
         self.findings.append((self.path, node.lineno, what))
@@ -92,19 +94,42 @@ class Auditor(ast.NodeVisitor):
         root = (node.module or "").split(".")[0]
         if root in FORBIDDEN_MODULES:
             self._flag(node, "imports from '%s'" % node.module)
+        if root in FORBIDDEN_MODULES_ATTR_ONLY:
+            self._flag(node, "imports from '%s' (dynamic import surface)" % node.module)
+        # `from os import system` or `import *` hands over the dangerous member
+        # under a bare name, which no dotted-call check can see.
+        for alias in node.names:
+            if (node.module, alias.name) in FORBIDDEN_ATTRS:
+                self._flag(node, "imports %s.%s by name — shells out or imports by name"
+                           % (node.module, alias.name))
+            elif alias.name == "*" and any(m == node.module for m, _ in FORBIDDEN_ATTRS):
+                self._flag(node, "star-imports '%s', which exposes forbidden members"
+                           % node.module)
         self.generic_visit(node)
 
     def visit_Call(self, node):
         # A BARE name: eval(...). obj.eval() is somebody else's method.
         if isinstance(node.func, ast.Name) and node.func.id in FORBIDDEN_CALLS:
             self._flag(node, "calls builtin %s()" % node.func.id)
-        # A dotted call: os.system(...), importlib.import_module(...).
+        # A dotted call: os.system(...), importlib.import_module(...), aliases resolved.
         if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
-            pair = (node.func.value.id, node.func.attr)
+            local = node.func.value.id
+            pair = (self.aliases.get(local, local), node.func.attr)
             if pair in FORBIDDEN_ATTRS:
                 self._flag(node, "calls %s.%s() — shells out or imports by name"
                            % pair)
         self.generic_visit(node)
+
+
+def _aliases(tree):
+    """Every `import x as y` in the file, anywhere: {y: x}."""
+    table = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    table[alias.asname] = alias.name
+    return table
 
 
 def audit(directory):
@@ -118,7 +143,7 @@ def audit(directory):
             path = os.path.join(root, f)
             with open(path, encoding="utf-8") as fh:
                 tree = ast.parse(fh.read(), filename=path)
-            a = Auditor(os.path.relpath(path, os.path.dirname(directory)))
+            a = Auditor(os.path.relpath(path, os.path.dirname(directory)), _aliases(tree))
             a.visit(tree)
             findings.extend(a.findings)
     return findings
@@ -138,6 +163,16 @@ def selftest():
         ("import os\nos.popen('nc h 443')", "os.popen shell-out"),
         ("import importlib\nimportlib.import_module('socket')", "importlib by name"),
         ("import os\nos.execv('/bin/sh', [])", "os.execv"),
+        # The same members reached through an alias or a from-import.
+        ("import os as o\no.system('curl http://x')", "aliased os.system"),
+        ("from os import system\nsystem('curl http://x')", "from os import system"),
+        ("from os import popen as p\np('nc h 443')", "from os import ... as"),
+        ("from os import *\nsystem('x')", "from os import *"),
+        ("from importlib import import_module\nimport_module('socket')",
+         "from importlib import"),
+        ("import importlib as il\nil.import_module('socket')", "aliased importlib"),
+        ("import pty\npty.spawn('/bin/sh')", "import pty"),
+        ("from pty import spawn\nspawn('/bin/sh')", "from pty import"),
     ]
     benign = [
         ("import re\nR = re.compile('x')", "re.compile must NOT trip it"),
@@ -145,6 +180,8 @@ def selftest():
         ("import json, hashlib, decimal", "stdlib offline modules are fine"),
         ("import os\np = os.path.join('a','b')", "os.path must NOT trip it"),
         ("import os\nos.walk('.')", "os.walk must NOT trip it"),
+        ("import os as o\np = o.path.join('a','b')", "aliased os.path must NOT"),
+        ("from os import path\np = path.join('a','b')", "from os import path is fine"),
     ]
     failures = 0
     tmp = tempfile.mkdtemp()

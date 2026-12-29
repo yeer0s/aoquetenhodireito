@@ -13,8 +13,8 @@ body:
         qualquer refactor.
 
         ⚠️ **Não cole dados pessoais.** Nome, NISS, NIF e morada não são precisos.
-        Idade, dias, meses e totais chegam. Se preferir, arredonde os valores —
-        a proporção é o que interessa.
+        Idade, dias, meses e totais chegam. Indique os números exactos, sem
+        arredondar: um caso junto a um limiar só se reproduz com o valor certo.
 
   - type: textarea
     id: inputs
@@ -61,15 +61,19 @@ body:
       label: Antes de submeter — a causa mais provável
       description: |
         Se o valor real é MENOR do que o calculado, é muito provável que seja o
-        tecto do art. 29.º n.os 2 e 3 (75 % do valor LÍQUIDO da remuneração de
-        referência). Esse tecto depende da sua retenção de IRS e o motor
-        assume-se incapaz de o calcular — está documentado, não é um bug.
+        tecto do art. 29.º n.º 2 (75 % do valor LÍQUIDO da remuneração de
+        referência, sem descer de 1 × IAS) ou o do n.º 3 (nunca acima desse valor
+        líquido). Dependem da sua retenção de IRS e o motor assume-se incapaz de
+        os calcular — está documentado, não é um bug.
+
+        Se é MAIOR, veja primeiro se recebe a majoração de 10 % do art. 28.º-A
+        (filhos ou equiparados a cargo) ou se correu o motor sem `--atinge-rmmg`.
 
         Continua a valer a pena abrir o issue: saber com que frequência e com que
         magnitude isso acontece ajuda a calibrar o aviso.
       options:
         - label: Li o acima e o valor real é MENOR do que o calculado (provavelmente o tecto do art. 29.º).
-        - label: O valor real é MAIOR do que o calculado — isto NÃO devia acontecer e é um defeito.
+        - label: O valor real é MAIOR do que o calculado, sem majoração do art. 28.º-A e com a RMMG declarada — isto NÃO devia acontecer e é um defeito.
         - label: A divergência é na duração, não no montante.
 
   - type: checkboxes
