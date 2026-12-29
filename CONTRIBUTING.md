@@ -23,7 +23,8 @@ memória de um modelo de linguagem, incluindo a do autor original destas linhas.
 
 O IAS e a RMMG mudam todos os anos. Em `assets/constantes.json`, cada valor traz
 o diploma. Ao actualizar, mude também `_meta.ano_vigente` — há uma verificação que
-fica vermelha sozinha quando o ano das constantes fica para trás.
+fica vermelha sozinha quando o ano das constantes fica para trás. A lista completa está
+em [Actualizar o IAS e a RMMG](#actualizar-o-ias-e-a-rmmg).
 
 ### 3. Um teste novo tem de saber ficar vermelho
 
@@ -62,6 +63,35 @@ python scripts/offline_audit.py --selftest
 
 Se alterar o número de verificações, actualize a contagem no `SKILL.md` e nos dois
 READMEs — há uma verificação que falha de propósito quando essa contagem envelhece.
+
+## Actualizar o IAS e a RMMG
+
+Uma vez por ano, e **só depois de os dois diplomas estarem publicados**. No código e nos
+testes muda **um ficheiro**: `assets/constantes.json`. Enquanto faltar um dos diplomas,
+não mude nada: a verificação `constantes-do-ano-corrente` fica vermelha, e é para isso
+que existe.
+
+1. [ ] Abra o acto oficial no Diário da República — a portaria do IAS e o decreto-lei da
+   RMMG. Não um resumo, uma notícia ou um simulador.
+2. [ ] Registe o acto, a data, o artigo que fixa o valor e o URL. Vão para `fonte` e para
+   a descrição do PR.
+3. [ ] Em `assets/constantes.json`, para `IAS` e para `RMMG`:
+   - `anterior`: o `valor` e o `ano` que lá estavam;
+   - `valor`, `ano` e `fonte`: os do acto novo.
+4. [ ] `_meta.ano_vigente`: o ano novo.
+5. [ ] `derivados`, com duas casas decimais: `tecto_mensal_2_5_IAS` (2,5 × IAS),
+   `piso_mensal_1_IAS` (IAS), `piso_majorado_1_15_IAS` (1,15 × IAS),
+   `limiar_condicao_recursos_80pc_IAS` (0,8 × IAS) e `majoracao_diaria_por_filho`
+   (10 % da RMMG ÷ 30). A verificação `derivados-batem-certo-com-IAS-e-RMMG` confere-os.
+6. [ ] **Não** toque em `constantes_fixas` nem em `hoje_fixo` de
+   `assets/golden-cases.json`: os casos dourados foram calculados à mão com os valores de
+   2026 e continuam a correr contra eles.
+7. [ ] Corra todos os comandos de [Antes de abrir um PR](#antes-de-abrir-um-pr).
+8. [ ] Actualize os documentos que citam os valores: `README.md`, `README.pt.md` e
+   `SKILL.md`. Procure o IAS e a RMMG antigos (nas formas `537.13` e `537,13`), o ano
+   («constantes de 2026», «IAS 2026», «RMMG 2026») e o exemplo do piso de 1,15 × IAS
+   (`598,00 € → 617,70 €`). Nenhuma verificação lê estes números. O *changelog* não se
+   reescreve.
 
 ## Os contributos mais valiosos
 

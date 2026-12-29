@@ -79,7 +79,29 @@ responsabilidade são o mesmo facto visto de dois lados.
   modelado (só pode alongar). O **art. 36.º n.º 5** (dias deduzidos por
   requerimento fora de prazo) também não — pode encurtar.
 - O **subsídio social de desemprego** é porta de recusa: a escala de equivalência
-  da condição de recursos (DL n.º 70/2010) não está capturada.
+  da condição de recursos (DL n.º 70/2010) não está capturada. O DL n.º 166/2026
+  revogou-o com efeitos a 31 de dezembro de 2026; a prestação social única (PSU) que a
+  saída indica para desemprego a partir dessa data também não é calculada: o montante e a
+  duração dela (arts. 25.º e 30.º desse decreto-lei) não estão capturados. Se **não
+  declarar a data** do desemprego, um caso corrido a partir desse dia cuja resposta dependa
+  do subsídio social pede-a; o programa não a adivinha.
+- **Transição de 31 de dezembro de 2026 — o programa não decide** três situações: desemprego
+  anterior com pedido feito, ou ainda pendente, depois dessa data (o art. 61.º n.º 2 do DL
+  n.º 166/2026 só fala em titulares); subsídio de desemprego que se esgota depois dessa
+  data, por desemprego anterior; e quem recebe o subsídio social nessa data, volta a
+  trabalhar e perde esse emprego.
+- **Art. 27.º do DL n.º 166/2026:** o n.º 5 remete para dias referidos nos «n.os 2 e 3», mas
+  o n.º 2 não refere dias; a saída não menciona o n.º 5.
+- **As condições gerais da PSU estão no art. 8.º do DL n.º 166/2026** e incluem limites de
+  rendimentos e de património; as do art. 27.º são só as da majoração. A saída resume-as para
+  desemprego a partir de 31 de dezembro de 2026 e quando pede a data, mas o programa **não as
+  verifica**. O texto para desemprego anterior diz que a PSU tem condição de recursos
+  (art. 8.º n.º 1), sem listar as condições.
+- **Prestação de desemprego anterior:** os dias que já preencheram o prazo de garantia dela
+  não contam para um novo prazo de garantia (art. 23.º n.º 2 do DL n.º 220/2006). O programa
+  **não retira** esses dias: não os inclua nos que declarar.
+- A nova redacção do **art. 28.º-A n.º 5** do DL n.º 220/2006 (dada pelo art. 49.º do DL n.º
+  166/2026) não está refletida no programa.
 - O texto legal em `assets/law/` vem do **Diário da República** (versão
   consolidada), mas uma captura tem **data**. A lei muda.
 - O **IAS** e a **RMMG** mudam todos os anos. O gate falha quando ficam para trás
@@ -149,8 +171,29 @@ Art. 37.º n.os 3–4 (prior unemployment spells, returning to work in the first
 months) is applied **only if you declare** the prior benefit and the months and
 years you enter; undeclared, the duration may be **shorter** than calculated.
 N.º 5 is **not modelled** (it can only lengthen); nor is art. 36.º n.º 5 (days
-deducted for a late claim), which can shorten. The social unemployment benefit is a refusal gate. IAS and RMMG change
-annually. No test case comes from a real Social Security decision.
+deducted for a late claim), which can shorten. The social unemployment benefit is a refusal gate; DL 166/2026 revoked
+it with effect from 31 December 2026, and the PSU the output points to from that date is not
+computed either: its amount and duration (arts. 25.º and 30.º of that decree-law) are not
+captured. If you **do not declare the date** of unemployment, a case run on or after that day
+whose answer depends on the social benefit asks for it; the program does not guess. IAS and
+RMMG change annually. No test case comes from a real Social Security decision.
+
+The program does **not decide**: earlier unemployment with a claim made, or still pending,
+after 31 December 2026 (art. 61.º n.º 2 of DL 166/2026 speaks only of *titulares*, current
+holders); an unemployment benefit that runs out after that date, for earlier unemployment; or
+someone receiving the social benefit on that date who works again and then loses the job. Art.
+27.º n.º 5 of DL 166/2026 refers to day counts in "n.os 2 e 3", but n.º 2 has none; the output
+does not mention n.º 5. The new wording of art. 28.º-A n.º 5 of DL 220/2006 is not reflected.
+
+The PSU's general conditions are in art. 8.º of DL 166/2026 and include income and asset limits;
+those in art. 27.º are only the uplift's. The output summarises them for unemployment from 31
+December 2026 and when it asks for the date, but the program does **not check them**. The text
+for earlier unemployment says the PSU is means-tested
+(art. 8.º n.º 1), without listing the conditions.
+
+Days that already met the qualifying period of an earlier unemployment benefit do not count
+towards a new one (art. 23.º n.º 2 of DL 220/2006). The program does **not remove** those days:
+leave them out of the days you declare.
 
 ### 5. No warranty
 

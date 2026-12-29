@@ -75,14 +75,14 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | Option | What to enter |
 |---|---|
 | `--idade` | your age on the date you became unemployed |
-| `--dias-trabalho-24m` | **days** of employed work with registered pay in the 24 months before that date (art. 22.º n.º 1 needs 360) |
+| `--dias-trabalho-24m` | **days** of employed work with registered pay in the 24 months before that date (art. 22.º n.º 1 needs 360). Do **not** count days that already met the qualifying period of an earlier unemployment benefit (art. 23.º n.º 2): the tool does not remove them |
 | `--meses-com-registo` | **months** with registered pay before unemployment (art. 37.º n.º 1) — a different quantity from the days above |
 | `--remuneracao-total-12m` | R: total registered pay in the first 12 calendar months that precede the 2nd month before the month you became unemployed (art. 28.º n.º 4). Holiday and Christmas pay due in that period count; severance does not |
 | `--anos-carreira-20` | years with registered pay within the last 20 years (art. 37.º n.º 2). Optional, but without it the duration can be longer than shown |
 | `--atinge-rmmg` | add it if the monthly pay behind R was at least the minimum wage (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | whether you received unemployment benefit before (art. 37.º n.º 3); `sim` needs `--meses-apos-anterior` and `--anos-apos-anterior` |
 | `--facto CHAVE` | declares a refusal fact; `--recusas` lists the keys |
-| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year |
+| `--data-desemprego AAAA-MM-DD` | the day **after** the contract ends: a contract ending 2026-12-30 means unemployment on 2026-12-31 (art. 21.º n.º 1); for former invalidity pensioners the date is a different one (n.º 2). Optional; warns when this program's IAS and minimum wage are from another year, and from 2026-12-31 on says the social benefit was revoked. If you leave it out in a run on or after that day, any answer that depends on the social benefit asks for it |
 | `--caso FILE.json` | the whole case as JSON instead of options (it cannot be mixed with them) |
 
 Your real figures are in Segurança Social Direta. `python scripts/desemprego.py --help`
@@ -154,14 +154,21 @@ agosto, revokes art. 22.º n.os 2–4 and art. 24.º with effect from that date,
 the social unemployment benefit ends. People already receiving it on that date
 keep it to the end of their period (art. 61.º n.º 2 do Decreto-Lei n.º 166/2026);
 a claim still pending then is not clearly covered — ask Segurança Social. The
-successor is the *majoração por desemprego* inside the new *prestação social
-única* (PSU), a means-tested household benefit (art. 27.º do Decreto-Lei n.º
-166/2026): it tops the household's PSU up to 80 % of the IAS, only during the
+successor is the *majoração por desemprego* (art. 27.º do Decreto-Lei n.º
+166/2026) inside the new *prestação social única* (PSU),
+a means-tested household benefit (art. 8.º n.º 1 of the same decree-law):
+the uplift tops the household's PSU up to 80 % of the IAS, only during the
 first six months of the PSU, and — where no unemployment benefit was granted
 before — only with 120 days of employed work in the 12 months before the
-unemployment. The qualifying periods, amounts and durations of the
+unemployment. The PSU itself also depends on the general conditions of art. 8.º of the
+same decree-law, income and asset limits among them. The qualifying periods, amounts and durations of the
 contribution-based benefit this tool computes are not changed. The output already
-warns about this, and a check fails if it stops.
+warns about this, and a check fails if it stops. **Declare the date**
+(`--data-desemprego`): from 2026-12-31 on, the output says the social benefit was
+revoked and points to the PSU uplift and its conditions instead. **Without a date**, a
+run on or after that day does not guess: where the answer depends on the social
+benefit, the output asks for the date and says why. Everything else is unchanged. The
+tool does not compute the PSU or check its conditions.
 
 ## What it refuses to compute
 
@@ -218,7 +225,8 @@ python scripts/offline_audit.py            # static proof: no import/call path t
   not modelled; when the career years are omitted, say it can be **longer** instead
   of calling it an upper bound; never promise an amount; always state that entitlement assumes
   involuntary unemployment under art. 9.º; always explain the art. 28.º n.º 4 window for R; always route a failed qualifying period
-  to the social benefit; always warn that art. 36.º n.º 1 counts from the **claim
+  to the social benefit or, from 2026-12-31, to the PSU uplift, asking for the date when
+  it is missing; always warn that art. 36.º n.º 1 counts from the **claim
   date**, not the job-loss date; declaring a previous benefit **never lengthens**
   the duration, and shortens it where art. 37.º n.º 3 says so. Each has a mutant
   proving the check bites.
@@ -236,10 +244,12 @@ controls. See [`SECURITY.md`](SECURITY.md).
 
 ## Sources
 
-- **DL n.º 220/2006, CONSOLIDATED version** — arts. 8.º, 9.º, 22.º, 24.º, 28.º,
+- **DL n.º 220/2006, CONSOLIDATED version** — arts. 8.º, 9.º, 21.º, 22.º, 23.º, 24.º, 28.º,
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, captured verbatim in
   [`assets/law/`](assets/law/). Source: **Diário da República**, the official
   journal — not a private compilation.
+- **DL n.º 166/2026, 13 August** — excerpts of arts. 8.º, 27.º, 49.º, 61.º, 62.º and 63.º,
+  same folder: the end of the social benefit and the PSU uplift.
 - **IAS 2026: €537.13** — Portaria n.º 480-A/2025/1, 30 December.
 - **RMMG 2026: €920.00** — Decreto-Lei n.º 139/2025, 29 December.
 - **Art. 28.º-A** (added by DL n.º 119/2021) is **cited, not captured**.

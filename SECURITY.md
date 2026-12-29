@@ -29,7 +29,7 @@ guideline.
 | No telemetry | There is no analytics and no code that could add it without failing the audit |
 | The figure is always labelled an upper bound | `valor-sempre-rotulado-como-limite-superior` in `sweep.py`, with a dedicated mutant proving the check bites |
 | Never promises an amount | `nunca-promete-um-valor` — the engine estimates; Segurança Social decides |
-| Failing the qualifying period is never a dead end | `falhar-o-prazo-encaminha-para-o-social` — art. 22.º n.os 2–3 opens a different benefit at 180 or 120 days |
+| Failing the qualifying period is never a dead end | `falhar-o-prazo-encaminha-para-o-social` — art. 22.º n.os 2–3 opens a different benefit at 180 or 120 days; for unemployment from 2026-12-31 on, where DL 166/2026 revoked it, the output must point to the PSU uplift (art. 27.º) instead; with no date declared, in a run on or after that day, it must ask for the date and must not offer the revoked periods |
 | Constants cannot silently go stale | `constantes-do-ano-corrente` turns the suite red on 1 January |
 | Every regime cites captured statute | `lei-ancoras-verbatim-presentes` — a period with no verbatim anchor fails the build |
 
@@ -66,7 +66,9 @@ The following are treated as security-grade defects, not ordinary bugs:
 - any path by which user data could leave the machine;
 - any input that produces an amount **without** the upper-bound label;
 - any input where the engine states a figure as certain or promised;
-- any input where failing the qualifying period does not point to art. 22.º n.os 2–3;
+- any input where failing the qualifying period does not point to art. 22.º n.os 2–3
+  (or, for unemployment declared from 2026-12-31 on, to art. 27.º of DL 166/2026; or,
+  with no date declared in a run from that day on, does not ask for the date);
 - any period or amount citing an article absent from `assets/law/`.
 
 ## Supported versions

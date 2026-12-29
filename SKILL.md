@@ -99,6 +99,33 @@ baixa-o para **120 dias** quando o desemprego vem da caducidade de um contrato a
 termo. Quem parar de ler no "não tem direito" perde uma prestação a que pode ter
 direito — e há uma verificação que falha se essa saída não encaminhar.
 
+**Isto só vale para desemprego anterior a 31 de dezembro de 2026.** O Decreto-Lei n.º
+166/2026 revoga o subsídio social com efeitos a essa data. Pergunte sempre a data e
+declare-a (`--data-desemprego AAAA-MM-DD`): a partir de 2026-12-31 a saída diz que ele
+foi revogado e aponta a majoração por desemprego da prestação social única (PSU, art.
+27.º desse decreto-lei), com as condições do artigo. A PSU depende ainda das condições
+gerais do art. 8.º do mesmo decreto-lei, entre elas limites de rendimentos e de
+património: a saída resume-as e remete para lá. **Sem data**, um caso corrido a partir
+desse dia cuja resposta dependa do subsídio social recebe um pedido da data, e não os
+prazos revogados; o resto da saída não muda. O motor não calcula a PSU nem verifica as
+condições dela.
+
+**A data do desemprego é o dia seguinte ao da cessação do contrato:** um contrato que
+termina a 2026-12-30 dá desemprego a 2026-12-31 (art. 21.º n.º 1). Para ex-pensionistas
+de invalidez a data é outra (n.º 2).
+
+**O que a lei deixa em aberto, e só a Segurança Social responde:**
+
+- Desemprego anterior a 2026-12-31, com pedido ainda pendente ou apresentado depois dessa
+  data, ou com um subsídio de desemprego que se esgote depois dela. Onde a resposta depende
+  do subsídio social (menos de 360 dias ou a recusa `condicao_de_recursos`),
+  a saída di-lo, com data anterior ou sem data. Quem cumpre os 360 dias recebe o cálculo do
+  subsídio de desemprego, que não fala disto: diga-o a quem pergunta.
+- Quem já recebia o subsídio social, voltou a trabalhar e perdeu esse emprego a partir de
+  2026-12-31: o art. 61.º n.º 2 do DL n.º 166/2026 protege os «titulares», e o motor não
+  sabe se isso abrange este caso. Onde a resposta depende do subsídio social, a saída di-lo
+  com data a partir desse dia e quando pede a data.
+
 ## Já recebeu subsídio antes? Diga-o
 
 O art. 37.º n.º 3 manda contar, para a duração, só o registo de remunerações
@@ -118,6 +145,11 @@ motor **avisa** e fica no n.º 3, a leitura mais curta (caso `sd-23`). O que dá
 é declarar a prestação anterior sem o registo **posterior** a ela
 (`--meses-apos-anterior`, `--anos-apos-anterior`): a contagem bruta é a que o n.º 3
 proíbe.
+
+**E nos 360 dias?** Os dias que já preencheram o prazo de garantia de uma prestação de
+desemprego anterior **não** contam para um novo prazo de garantia (art. 23.º n.º 2). O
+motor **não os retira**: pergunte por eles e deixe-os fora de `--dias-trabalho-24m`. Com
+`--beneficio-anterior sim` e 360 dias ou mais, a saída avisa.
 
 ## O que se recusa a calcular
 
@@ -170,9 +202,11 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   confirmar); diz-se sempre que a duração pode ser **menor** — e, com uma
   prestação anterior declarada, que pode ser **maior** pelo art. 37.º n.º 5, que
   não é modelado; sem os anos de carreira, diz-se que pode ser **maior** em vez de
-  lhe chamar limite superior; nunca se promete um valor; declara-se sempre que a estimativa
+  lhe chamar limite superior, e o acréscimo aparece como **não calculado** (`null` no
+  JSON), nunca como 0 dias; nunca se promete um valor; declara-se sempre que a estimativa
   **assume desemprego involuntário** nos termos do art. 9.º; explica-se sempre a janela de R do art. 28.º n.º 4; falhar o prazo
-  encaminha para o subsídio social; avisa-se sempre que o art. 36.º n.º 1 conta
+  encaminha para o subsídio social ou, desde 2026-12-31, para a PSU, pedindo a data se
+  faltar; avisa-se sempre que o art. 36.º n.º 1 conta
   desde o **requerimento**, não desde o desemprego; declarar uma prestação
   anterior **nunca alonga** a duração face ao cálculo bruto, e **encurta-a** quando
   o art. 37.º n.º 3 o manda. Cada um tem um mutante em
@@ -190,9 +224,11 @@ determinado — ver `SECURITY.md`.
 
 ## Fontes
 
-- **DL n.º 220/2006, versão CONSOLIDADA** — arts. 8.º, 9.º, 22.º, 24.º, 28.º,
+- **DL n.º 220/2006, versão CONSOLIDADA** — arts. 8.º, 9.º, 21.º, 22.º, 23.º, 24.º, 28.º,
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, capturados verbatim em `assets/law/`.
   Fonte: **Diário da República** (`legislacao-consolidada/decreto-lei/2006-34533075`).
+- **DL n.º 166/2026, de 13 de agosto** — excertos dos arts. 8.º, 27.º, 49.º, 61.º, 62.º e
+  63.º, na mesma pasta.
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.
 - **Art. 28.º-A** (aditado pelo DL n.º 119/2021) — **citado, não capturado**.
@@ -204,6 +240,39 @@ foram todos mexidos.
 ---
 
 ## Changelog
+
+### Depois da v1.2.0
+
+- **Fim do subsídio social (DL n.º 166/2026).** Com `--data-desemprego` a partir de
+  2026-12-31, a saída deixa de encaminhar para ele, diz que foi revogado e aponta a
+  majoração por desemprego da PSU. Com uma data anterior, continua a encaminhar para ele.
+- **Desemprego anterior a 2026-12-31: o que fica em aberto, e o artigo certo.** Com menos
+  de 360 dias, e na recusa `condicao_de_recursos`, a saída passa a dizer os dois pontos que
+  o motor não decide (pedido pendente ou apresentado depois dessa data; subsídio de
+  desemprego que se esgote depois dela) e a citar o art. 8.º n.º 1 do DL n.º 166/2026 para
+  a condição de recursos da PSU, com o art. 27.º só para a majoração. Nenhum número muda.
+- **Sem data, a saída pede-a.** Um caso sem `--data-desemprego` corrido a partir de
+  2026-12-31 deixa de encaminhar para o subsídio social: diz que falta a data, porquê, e
+  aponta a majoração da PSU como a via posterior. Só muda onde a resposta depende do
+  subsídio social (menos de 360 dias e a recusa `condicao_de_recursos`); corrido antes
+  desse dia, a saída não pede a data.
+- **Para quem lê o JSON:** `duracao.acrescimo_dias` e `duracao.quinquenios_contados` podem
+  ser `null`, que quer dizer «não calculado»; `0` é um zero calculado. São `null` quando
+  falta o total de anos dos últimos 20 (`anos_carreira_ultimos_20`): sem prestação
+  anterior contada, ou com o art. 37.º n.º 4 aplicado e menos de cinco anos posteriores
+  (antes dava `0`). `dias_total` é sempre um número e não mudou.
+- **PSU: as condições gerais do art. 8.º.** A saída listava só as da majoração (art. 27.º)
+  e lia-se como completa. Passa a resumir também as gerais, sem as verificar.
+- **Data do desemprego = dia seguinte ao da cessação** (art. 21.º n.º 1): dito na ajuda, no
+  pedido da data e nos documentos.
+- **Prestação anterior e os 360 dias** (art. 23.º n.º 2): o aviso dizia que o motor não
+  sabia se os dias já usados podiam voltar a contar. Não podem, e o aviso di-lo. Este texto
+  muda para qualquer data; nenhum número muda.
+- **Limites novos declarados**, nenhum decidido pelo motor: ver
+  `python scripts/oracle.py --blind-spots` e o `AVISO-FORMAL.md`, secção 4.
+- **Actualizar o IAS e a RMMG é mudar um ficheiro.** Os casos dourados correm contra as
+  constantes de 2026, fixas no corpus; `--self-test` prova-o com valores fictícios. O
+  IAS e a RMMG de 2027 não estavam publicados a 2026-12-29: as constantes são as de 2026.
 
 ### v1.2.0 — 2026-12-29
 
@@ -258,6 +327,7 @@ diz ser a perigosa.
   seguro, e a saída di-lo.
 - O art. 22.º n.º 1 capturado não diz se os dias já tidos em conta numa prestação
   anterior contam de novo para o prazo de garantia. A saída avisa; não decide.
+  *(Depois da v1.2.0 capturou-se o art. 23.º, e o n.º 2 responde: não contam.)*
 
 **Como se sabe que morde:** 6 casos dourados novos, cada um com a aritmética à mão
 na nota; 4 verificações novas, todas de comportamento; 4 mutantes novos, um por
