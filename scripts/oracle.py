@@ -51,7 +51,9 @@ def montante_oracle(R, ias, atinge_rmmg=None):
     v = min(max(mensal, piso), tecto)
     if atinge_rmmg:
         v = max(v, min(1.15 * ias, tecto))
-    return round(v, 2)
+    # Art. 29.o n.o 3: "em qualquer caso" inclui os dois minimos acima. O liquido cabe
+    # dentro do iliquido, e o iliquido de um mes e um duodecimo de R.
+    return round(sorted([v, R / 12.0])[0], 2)
 
 
 # Fronteiras do art. 37.o n.o 1 escritas como listas ordenadas, nao como tabela.
@@ -119,9 +121,21 @@ def duracao_oracle_hist(idade, meses_total, anos_total, h):
 # -------------------------------------------------------------- pontos cegos
 
 BLIND_SPOTS = [
-    "O tecto do art. 29.o n.os 2 e 3 (75 % do valor LIQUIDO da remuneracao de "
-    "referencia) NAO e calculado por nenhum dos dois caminhos: depende da retencao "
-    "de IRS, que o motor nao pergunta. O valor devolvido e um limite superior.",
+    "O tecto do art. 29.o n.o 2 (75 % do valor LIQUIDO da remuneracao de referencia, "
+    "que so cede perante o minimo de 1 x IAS) NAO e calculado por nenhum dos dois "
+    "caminhos, e o do n.o 3 (nunca acima do liquido, em qualquer caso) so e aplicado "
+    "sobre o ILIQUIDO: o liquido depende da retencao de IRS, que o motor nao "
+    "pergunta. O valor devolvido e um limite superior. O n.o 2 tambem limita o piso "
+    "de 1,15 x IAS do n.o 5 (que se aplica sem prejuizo dos limites do decreto-lei), e "
+    "tambem ai nao e calculado.",
+
+    "A majoracao de 10 % do art. 28.o-A (filhos ou equiparados a cargo; a "
+    "requerimento) NAO e calculada: o texto nao diz como se combina com os limites do "
+    "art. 29.o. A saida avisa que o valor pode ser MAIOR por essa via. O artigo nao "
+    "esta capturado em assets/law/.",
+
+    "Sem --atinge-rmmg o piso de 1,15 x IAS do art. 29.o n.o 5 nao e aplicado; a saida "
+    "diz para quanto o valor SUBIRIA, quando isso pode acontecer.",
 
     "Os dois caminhos sao algebricamente equivalentes. Apanham erros de transcricao "
     "e de arredondamento; NAO apanham um erro de leitura da lei, porque ambos leriam "

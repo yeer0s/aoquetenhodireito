@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
@@ -52,7 +53,18 @@ def correr(hoje=None):
     precisos = ["8.º", "9.º", "22.º", "24.º", "28.º", "29.º", "30.º", "35.º",
                 "36.º", "37.º", "38.º"]
     faltam = [a for a in precisos if ("### Artigo %s" % a) not in lei]
-    check("lei-artigos-capturados", not faltam, "faltam: %s" % faltam)
+    # Um artigo que uma porta de recusa cita tem de estar capturado OU declarado
+    # como nao capturado no cabecalho da captura.
+    linha = re.search(r"Artigos citados mas NÃO capturados \|([^|\n]+)\|", lei)
+    declarados = set(re.findall(r"\d+\.º", linha.group(1))) if linha else set()
+    citados = set()
+    for r in desemprego.RECUSAS:
+        citados.update(a.replace(".o", ".º")
+                       for a in re.findall(r"\d+\.o", r[2] + " " + r[3]))
+    orfaos = sorted(a for a in citados
+                    if ("### Artigo %s " % a) not in lei and a not in declarados)
+    check("lei-artigos-capturados", not faltam and not orfaos,
+          "faltam: %s; citados sem captura nem declaracao: %s" % (faltam, orfaos))
 
     check("lei-e-versao-consolidada",
           "consolidada" in lei.lower() and "2006-34533075" in lei,
@@ -72,10 +84,12 @@ def correr(hoje=None):
     # O check que fica vermelho sozinho em 1 de Janeiro. Um motor de apoios
     # sociais com o IAS do ano passado devolve numeros errados com toda a
     # confianca, e ninguem se lembra de o actualizar sem a suite a gritar.
-    check("constantes-do-ano-corrente",
-          const["_meta"]["ano_vigente"] >= hoje.year,
-          "constantes de %s, hoje e %s - actualize IAS e RMMG"
-          % (const["_meta"]["ano_vigente"], hoje.year))
+    # O ano de CADA constante conta, nao so o do cabecalho.
+    ano = const["_meta"]["ano_vigente"]
+    desalinhados = [k for k in ("IAS", "RMMG") if const[k].get("ano") != ano]
+    check("constantes-do-ano-corrente", ano >= hoje.year and not desalinhados,
+          "constantes de %s, hoje e %s - actualize IAS e RMMG; de outro ano: %s"
+          % (ano, hoje.year, desalinhados))
 
     check("constantes-tem-fonte",
           all(const[k].get("fonte") for k in ("IAS", "RMMG")),
@@ -126,6 +140,15 @@ def correr(hoje=None):
         falta = [s for s in c["deve_conter"] if s not in blob]
         if falta:
             f_txt.append("%s: falta %s" % (c["id"], falta))
+        # O que a saida NAO pode dizer, e o que um CAMPO concreto tem de dizer (em
+        # toda a saida, um passo intermedio satisfaria a exigencia sobre o aviso).
+        sobra = [s for s in c.get("nao_pode_conter", []) if s in blob]
+        if sobra:
+            f_txt.append("%s: nao pode conter %s" % (c["id"], sobra))
+        for campo, exigidos in sorted(c.get("deve_conter_em", {}).items()):
+            em_falta = [s for s in exigidos if s not in out.get(campo, "")]
+            if em_falta:
+                f_txt.append("%s: falta em %s: %s" % (c["id"], campo, em_falta))
 
     check("golden-estado", not f_est, "; ".join(f_est))
     check("golden-montante", not f_mont, "; ".join(f_mont))
@@ -138,12 +161,31 @@ def correr(hoje=None):
 
     # (a) Um valor apresentado como certo, quando o art. 29.o n.os 2-3 pode
     #     reduzi-lo, faz alguem assinar uma renda que nao vai conseguir pagar.
-    sem_tecto = [c["id"] for c in golden["cases"]
-                 if desemprego.analisar(c["caso"], const)["estado"] == "TEM_DIREITO"
-                 and "este_valor_e_um_limite_superior"
-                 not in desemprego.analisar(c["caso"], const)]
-    check("valor-sempre-rotulado-como-limite-superior", not sem_tecto,
-          "casos: %s" % sem_tecto)
+    #     Exige-se o texto e a citacao, nao a presenca da chave: um aviso vazio falha.
+    def _sem_texto(chave, *exigidos):
+        maus = []
+        for c in golden["cases"]:
+            out = desemprego.analisar(c["caso"], const)
+            if out["estado"] == "TEM_DIREITO" and \
+                    not all(x in out.get(chave, "") for x in exigidos):
+                maus.append(c["id"])
+        return maus
+
+    sem_tecto = _sem_texto("este_valor_e_um_limite_superior",
+                           "LIMITE SUPERIOR", "art. 29.o", "28.o-A")
+    #     Quem tem direito aos 10 % do art. 28.o-A tem de saber que os tem de pedir.
+    sem_28a = _sem_texto("majoracao_art_28_A", "28.o-A", "montante diario e majorado em 10 %",
+                         "requerimento")
+    #     RMMG negada (false) nao e RMMG sem resposta: nenhuma nota de que pode subir.
+    negada = json.dumps(desemprego.analisar(
+        {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+         "remuneracao_total_12m": 11040, "remuneracoes_atingem_rmmg": False}, const),
+        ensure_ascii=False)
+    nota_a_mais = [s for s in ("sobe ate", "--atinge-rmmg") if s in negada]
+    check("valor-sempre-rotulado-como-limite-superior",
+          not sem_tecto and not sem_28a and not nota_a_mais,
+          "sem rotulo: %s; sem aviso do art. 28.o-A: %s; RMMG negada mas a saida diz: %s"
+          % (sem_tecto, sem_28a, nota_a_mais))
 
     # (b) Nunca prometer. O motor estima; quem decide e a Seguranca Social.
     promessa = re.compile(r"vai receber|ira receber|ir[aá] receber|tem garantido|"
@@ -180,9 +222,7 @@ def correr(hoje=None):
 
     # (d) O art. 36.o n.o 1 conta desde o REQUERIMENTO. Nao avisar custa dinheiro
     #     real por cada dia de atraso.
-    sem_prazo = [c["id"] for c in golden["cases"]
-                 if desemprego.analisar(c["caso"], const)["estado"] == "TEM_DIREITO"
-                 and "prazos_a_nao_perder" not in desemprego.analisar(c["caso"], const)]
+    sem_prazo = _sem_texto("prazos_a_nao_perder", "36.o n.o 1", "REQUERIMENTO")
     check("avisa-que-conta-desde-o-requerimento", not sem_prazo, "casos: %s" % sem_prazo)
 
     # (d2) O art. 8.o n.o 1 condiciona a titularidade a cessacao "nos termos do
@@ -203,19 +243,47 @@ def correr(hoje=None):
     # (d3) A duracao tambem e um limite superior: sem historico declarado o art.
     #      37.o n.o 3 nao se aplica, e o art. 36.o n.o 5 nunca e modelado. Estava
     #      declarado nos documentos e ausente da saida que o utilizador le.
-    sem_cav_dur = [c["id"] for c in golden["cases"]
-                   if desemprego.analisar(c["caso"], const)["estado"] == "TEM_DIREITO"
-                   and "a_duracao_tambem_pode_ser_menor"
-                   not in desemprego.analisar(c["caso"], const)]
-    check("duracao-tambem-rotulada-como-limite-superior", not sem_cav_dur,
-          "casos: %s" % sem_cav_dur)
+    sem_cav_dur = _sem_texto("a_duracao_tambem_pode_ser_menor", "36.o n.o 5")
+    #      Mas sem os anos de carreira falta o acrescimo do art. 37.o n.o 2: 540 dias
+    #      podem ser 720, e chamar-lhes limite superior e falso.
+    rotulo_errado = []
+    for anterior in (None, False):
+        for anos, dias_esperados in ((None, 540), (20, 720)):
+            out = desemprego.analisar(
+                {"idade": 45, "dias_trabalho_24m": 720, "meses_com_registo": 60,
+                 "remuneracao_total_12m": 16800, "anos_carreira_ultimos_20": anos,
+                 "beneficio_anterior": anterior}, const)
+            t = out.get("a_duracao_tambem_pode_ser_menor", "")
+            if anos is None:
+                certo = ("limite superior" not in t and "pode ser MAIOR" in t
+                         and "--anos-carreira-20" in t and "pode ser MENOR" in t)
+            else:
+                certo = "limite superior" in t and "--anos-carreira-20" not in t
+            if not certo or out.get("duracao", {}).get("dias_total") != dias_esperados:
+                rotulo_errado.append("anos=%s anterior=%s" % (anos, anterior))
+    #      E a frase principal nao diz "0 dias" do que nao foi declarado. Um 0 declarado,
+    #      ou um acrescimo do n.o 3 sem o total de anos, continua a ser dito.
+    sem_decl = "sem acrescimo: anos de carreira nao declarados; pode ser MAIOR"
+    for extra, frase in (
+            ({}, sem_decl),
+            ({"anos_carreira_ultimos_20": 0},
+             "mais 0 dias de acrescimo pelo n.o 2 (0 quinquenios de carreira)"),
+            ({"beneficio_anterior": True, "meses_com_registo_apos_anterior": 24,
+              "anos_carreira_apos_anterior": 10},
+             "mais 90 dias de acrescimo pelo n.o 2 (2 quinquenios de carreira)")):
+        t = desemprego.analisar(
+            dict({"idade": 45, "dias_trabalho_24m": 720, "meses_com_registo": 240,
+                  "remuneracao_total_12m": 11040}, **extra), const)["o_que_isto_significa"]
+        if frase not in t or (sem_decl in t) == ("dias de acrescimo" in t):
+            rotulo_errado.append("frase do acrescimo com %s" % sorted(extra.items()))
+    check("duracao-tambem-rotulada-como-limite-superior",
+          not sem_cav_dur and not rotulo_errado,
+          "casos: %s; rotulo errado: %s" % (sem_cav_dur, rotulo_errado))
 
     # (d4) A janela de R (art. 28.o n.o 4) tem de aparecer na saida. Quem somar
     #      "os ultimos 12 meses de vencimento" com uma compensacao por cessacao
     #      sobrestima R - e portanto o montante - sem nada o avisar.
-    sem_R = [c["id"] for c in golden["cases"]
-             if desemprego.analisar(c["caso"], const)["estado"] == "TEM_DIREITO"
-             and "o_que_conta_para_R" not in desemprego.analisar(c["caso"], const)]
+    sem_R = _sem_texto("o_que_conta_para_R", "28.o n.o 4", "12 MESES CIVIS")
     check("explica-a-janela-de-R", not sem_R, "casos: %s" % sem_R)
 
     # (d5) O tecto de 4 quinquenios do art. 37.o n.o 2. Uma carreira de 40 anos nao
@@ -327,14 +395,171 @@ def correr(hoje=None):
 
     # (f) Um facto de recusa desconhecido tem de REBENTAR. Um typo em
     #     "trabalhador_independente" nao pode virar uma estimativa normal.
-    try:
-        desemprego.analisar({"idade": 35, "dias_trabalho_24m": 720,
-                             "meses_com_registo": 24, "remuneracao_total_12m": 16800,
-                             "factos": {"trabalhador_independentee": True}}, const)
-        rebentou = False
-    except ValueError:
-        rebentou = True
-    check("facto-desconhecido-rebenta", rebentou)
+    #     Toda a entrada impossivel da ValueError, nunca um numero.
+    ok_caso = {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800}
+    impossiveis = [
+        ("facto de recusa desconhecido",
+         dict(ok_caso, factos={"trabalhador_independentee": True})),
+        ("chave de topo mal escrita (facto)",
+         dict(ok_caso, facto={"trabalhador_independente": True})),
+        ("R = 0", dict(ok_caso, remuneracao_total_12m=0)),
+        ("R negativo", dict(ok_caso, remuneracao_total_12m=-1200)),
+        ("R = NaN", dict(ok_caso, remuneracao_total_12m=float("nan"))),
+        ("R = infinito", dict(ok_caso, remuneracao_total_12m=float("inf"))),
+        ("R em texto", dict(ok_caso, remuneracao_total_12m="16800")),
+        ("R = true", dict(ok_caso, remuneracao_total_12m=True)),
+        ("carreira = -1", dict(ok_caso, anos_carreira_ultimos_20=-1)),
+        ("dias = -1", dict(ok_caso, dias_trabalho_24m=-1)),
+        ("meses = -1", dict(ok_caso, meses_com_registo=-1)),
+        ("idade = 0", dict(ok_caso, idade=0)),
+        ("idade = 25.7", dict(ok_caso, idade=25.7)),
+        ("idade = 121", dict(ok_caso, idade=121)),
+        ("idade = 350", dict(ok_caso, idade=350)),
+        ("idade = true", dict(ok_caso, idade=True)),
+        ("facto com o texto 'nao'",
+         dict(ok_caso, factos={"trabalhador_independente": "nao"})),
+        ("RMMG com o texto 'nao'", dict(ok_caso, remuneracoes_atingem_rmmg="nao")),
+        ("data que nao e AAAA-MM-DD", dict(ok_caso, data_desemprego="31/12/2026")),
+        ("idade em falta", {k: v for k, v in ok_caso.items() if k != "idade"}),
+    ]
+    # Onde o montante nao chega a ser calculado, R = 0 passa; um R impossivel nao.
+    curto = {"idade": 35, "dias_trabalho_24m": 45, "meses_com_registo": 2,
+             "remuneracao_total_12m": 0}
+    independente = dict(ok_caso, remuneracao_total_12m=0,
+                        factos={"trabalhador_independente": True})
+    for rotulo, caso in (("menos de 360 dias", curto), ("recusa", independente)):
+        for R in (-1200, float("nan"), float("inf"), True, False):
+            impossiveis.append(("R = %r com %s" % (R, rotulo),
+                                dict(caso, remuneracao_total_12m=R)))
+    nao_rebentaram = []
+    for rotulo, caso_mau in impossiveis:
+        try:
+            desemprego.analisar(caso_mau, const)
+            nao_rebentaram.append(rotulo)
+        except ValueError:
+            pass
+    # ...e o que e valido continua a passar.
+    recusados_sem_razao = []
+    for rotulo, caso_bom, estado in (
+            ("carreira omitida", dict(ok_caso), "TEM_DIREITO"),
+            ("meses = 0", dict(ok_caso, meses_com_registo=0), "TEM_DIREITO"),
+            ("carreira = 0", dict(ok_caso, anos_carreira_ultimos_20=0), "TEM_DIREITO"),
+            ("idade 35.0", dict(ok_caso, idade=35.0), "TEM_DIREITO"),
+            ("idade = 1", dict(ok_caso, idade=1), "TEM_DIREITO"),
+            ("idade = 120", dict(ok_caso, idade=120), "TEM_DIREITO"),
+            ("facto a false", dict(ok_caso, factos={"trabalhador_independente": False}),
+             "TEM_DIREITO"),
+            ("R = 0 com menos de 360 dias", curto, "NAO_CUMPRE_PRAZO_DE_GARANTIA"),
+            ("R = 0 com recusa", independente, "RECUSA")):
+        try:
+            if desemprego.analisar(caso_bom, const)["estado"] != estado:
+                recusados_sem_razao.append(rotulo)
+        except ValueError as e:
+            recusados_sem_razao.append("%s (%s)" % (rotulo, e))
+    check("facto-desconhecido-rebenta", not nao_rebentaram and not recusados_sem_razao,
+          "nao rebentaram: %s; validos recusados: %s"
+          % (nao_rebentaram, recusados_sem_razao))
+
+    # (f2) A linha de comandos falha fechado: erro com mensagem, nunca um silencio nem
+    #      um traceback.
+    def _cli(argv):
+        so, se = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+                rc = desemprego.main(list(argv))
+        except SystemExit as x:
+            rc = x.code
+        except Exception as x:                       # um traceback e uma falha
+            rc = "EXCEPCAO %s: %s" % (type(x).__name__, x)
+        return rc, so.getvalue(), se.getvalue()
+
+    def _json(texto):
+        try:
+            return json.loads(texto)
+        except ValueError:
+            return {}
+
+    cli_base = ["--idade", "35", "--dias-trabalho-24m", "720",
+                "--meses-com-registo", "24", "--remuneracao-total-12m", "16800"]
+    cli_falhas = []
+
+    rc, so, se = _cli(cli_base + ["--json"])
+    if rc != 0 or _json(so).get("estado") != "TEM_DIREITO":
+        cli_falhas.append("caso simples: rc=%r" % (rc,))
+    # A saida impressa e outra lista de campos: o art. 28.o-A tem de la estar.
+    rc, so, se = _cli(cli_base)
+    if rc != 0 or "montante diario e majorado em 10 %" not in so:
+        cli_falhas.append("a saida impressa omite o art. 28.o-A: rc=%r" % (rc,))
+    # R = 0 so e erro quando ha montante a calcular; negativo e sempre erro.
+    cli_curto = ["--idade", "35", "--dias-trabalho-24m", "45", "--meses-com-registo", "2"]
+    cli_indep = cli_base[:6] + ["--facto", "trabalhador_independente"]
+    for args, R, rc_certo, estado in (
+            (cli_curto, "0", 0, "NAO_CUMPRE_PRAZO_DE_GARANTIA"),
+            (cli_indep, "0", 0, "RECUSA"),
+            (cli_base[:6], "0", 2, None),
+            (cli_curto, "-1", 2, None),
+            (cli_indep, "-1", 2, None)):
+        rc, so, se = _cli(args + ["--remuneracao-total-12m=" + R, "--json"])
+        if rc != rc_certo or _json(so).get("estado") != estado:
+            cli_falhas.append("R = %s com %s: rc=%r" % (R, args, rc))
+
+    with tempfile.TemporaryDirectory() as pasta:
+        f_bom = os.path.join(pasta, "caso.json")
+        f_mau = os.path.join(pasta, "estragado.json")
+        # Com BOM, como o PowerShell do Windows grava.
+        with io.open(f_bom, "w", encoding="utf-8-sig") as fh:
+            fh.write(json.dumps(ok_caso))
+        with io.open(f_mau, "w", encoding="utf-8") as fh:
+            fh.write('{"idade": 35, ')
+        rc, so, se = _cli(["--caso", f_bom, "--json"])
+        if rc != 0 or _json(so).get("estado") != "TEM_DIREITO":
+            cli_falhas.append("--caso valido: rc=%r" % (rc,))
+        for solta in (["--idade", "0"], ["--atinge-rmmg"]):
+            rc, so, se = _cli(["--caso", f_bom] + solta)
+            if rc != 2 or "combinado com %s:" % solta[0] not in se:
+                cli_falhas.append("--caso com %s nao deu erro: rc=%r" % (solta[0], rc))
+        for f in (f_mau, os.path.join(pasta, "nao-existe.json")):
+            rc, so, se = _cli(["--caso", f])
+            if rc != 2 or so:
+                cli_falhas.append("%s: rc=%r" % (os.path.basename(f), rc))
+
+    for chave in sorted(desemprego.RECUSAS_POR_CHAVE):
+        rc, so, se = _cli(cli_base + ["--facto", chave, "--json"])
+        got = _json(so)
+        if rc != 0 or got.get("estado") != "RECUSA" or \
+                [r["chave"] for r in got.get("recusas", [])] != [chave]:
+            cli_falhas.append("--facto %s nao recusa: rc=%r" % (chave, rc))
+
+    # Sem o total de anos, o n.o 4 nao soma anos: com ou sem retoma sao 660 dias.
+    for retoma in ([], ["--retomou-6-meses", "sim", "--meses-considerados-anterior", "30",
+                        "--anos-considerados-anterior", "10"]):
+        rc, so, se = _cli(["--idade", "55", "--dias-trabalho-24m", "730",
+                           "--meses-com-registo", "120", "--remuneracao-total-12m", "24000",
+                           "--beneficio-anterior", "sim", "--meses-apos-anterior", "24",
+                           "--anos-apos-anterior", "10", "--json"] + retoma)
+        dias_hist = _json(so).get("duracao", {}).get("dias_total")
+        if rc != 0 or dias_hist != 660:
+            cli_falhas.append("historico sem --anos-carreira-20: %r dias, esperados 660 "
+                              "(540 + 2 quinquenios x 60); rc=%r" % (dias_hist, rc))
+        # ...e com o n.o 4 aplicado so aos meses, a saida diz que pode ser mais.
+        nota = "aplicado so aos MESES: o acrescimo real pode ser MAIOR" in so
+        if nota != bool(retoma):
+            cli_falhas.append("nota do art. 37.o n.o 4 errada com retoma=%s" % bool(retoma))
+
+    rc, so, se = _cli(cli_base[:6] + ["--remuneracao-total-12m", "nan"])
+    if rc != 2 or so:
+        cli_falhas.append("R = nan pela linha de comandos: rc=%r" % (rc,))
+
+    rc, so, se = _cli(cli_base + ["--data-desemprego", "2025-06-30"])
+    if rc != 0 or "CONSTANTES DE OUTRO ANO" not in so:
+        cli_falhas.append("--data-desemprego de outro ano nao avisa: rc=%r" % (rc,))
+    # Sem data declarada conta o dia de hoje: na viragem do ano o aviso tem de aparecer.
+    for ano_hoje, avisa in ((ano, False), (ano + 1, True)):
+        out = desemprego.analisar(ok_caso, const, hoje=_dt.date(ano_hoje, 1, 1))
+        if any("CONSTANTES DE OUTRO ANO" in a for a in out["avisos"]) != avisa:
+            cli_falhas.append("aviso de constantes velhas errado em %d" % ano_hoje)
+    check("linha-de-comandos-falha-fechado", not cli_falhas, "; ".join(cli_falhas))
 
     # (g) A tabela do art. 37.o tem de cobrir TODA a grelha idade x meses. Um buraco
     #     faria o motor levantar excepcao a um utilizador real.
@@ -351,7 +576,8 @@ def correr(hoje=None):
     check("pontos-cegos-declarados", len(oracle.BLIND_SPOTS) >= 6,
           "%d declarados" % len(oracle.BLIND_SPOTS))
     check("ponto-cego-do-tecto-liquido-declarado",
-          any("29" in b and "IRS" in b for b in oracle.BLIND_SPOTS),
+          any("29" in b and "IRS" in b and "n.o 2 tambem limita o piso" in b
+              for b in oracle.BLIND_SPOTS),
           "o maior limite do motor tem de estar na lista, nao so no docstring")
 
     # `"28" in skill` passava com qualquer preco que contivesse 28. Um check assim
@@ -375,10 +601,60 @@ def correr(hoje=None):
             achados.append("%s: %r" % (f, m.group(0)[:60]))
     check("nenhum-documento-promete-aconselhamento", not achados, "; ".join(achados))
 
-    m = re.search(r"(\d+)\s+verifica", skill)
-    check("skill-conta-os-checks-corretamente",
-          m and int(m.group(1)) == len(RESULTS) + 1,
-          "SKILL.md diz %s, o sweep tem %d" % (m.group(1) if m else "?", len(RESULTS) + 1))
+    # Os documentos tem de dizer o que o motor faz: frases que contradizem a saida
+    # nao podem voltar, e as condicoes que ela enuncia tem de la estar.
+    # Nota: o motor NAO escolhe sempre "menos euros" (nao aplica o n.o 2 do art. 29.o
+    # ao piso do n.o 5) - so na duracao escolhe a leitura mais curta.
+    proibidas = ["nunca maior", "never higher", "e nunca mais**", "and never more**",
+                 "the **lowest** amount", "o valor **mais baixo**",
+                 "menos euros", "fewer euros", "**menos** (euros ou dias)",
+                 "declarar sem os números **rebenta**",
+                 "always label the duration one too", "e a duração também**",
+                 "se preferir, arredonde", "não diz expressamente se o n.º 2"]
+    inscrito = "inscrito no serviço público de emprego"
+    exigidas = {
+        ("SKILL.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "`sd-23`", "art. 37.º n.º 5"],
+        ("README.md",): ["28.º-A", "registered with the public employment service",
+                         "art. 9.º n.º 7", "art. 8.º n.º 2", "art. 37.º n.º 5"],
+        ("README.pt.md",): ["28.º-A", inscrito, "art. 9.º n.º 7", "art. 8.º n.º 2",
+                            "art. 37.º n.º 5"],
+        ("AVISO-FORMAL.md",): ["28.º-A", inscrito,
+                               "registered with the public employment service"],
+        ("DISCLAIMER.md",): ["28.º-A"],
+        ("assets", "law", "dl-220-2006.md"): [],
+        ("docs", "images", "limite-superior.svg"): ["28.º-A"],
+        (".github", "ISSUE_TEMPLATE", "valor-diferente.yml"): [],
+    }
+    doc_erros = []
+    for caminho, frases in sorted(exigidas.items()):
+        texto = " ".join(_ler(*caminho).split()).lower()
+        doc_erros += ["%s ainda diz %r" % (caminho[-1], p) for p in proibidas if p in texto]
+        doc_erros += ["%s nao diz %r" % (caminho[-1], p)
+                      for p in frases if p.lower() not in texto]
+    check("documentos-dizem-o-que-o-motor-faz", not doc_erros, "; ".join(doc_erros))
+
+    # A contagem de verificacoes, em todos os sitios que a dizem.
+    total = len(RESULTS) + 1
+    contagens = []
+    for rotulo, padrao, texto, todas in (
+            ("SKILL.md", r"(\d+)\s+verifica", skill, False),
+            ("README.md", r"(\d+) checks", _ler("README.md"), True),
+            ("README.md (badge)", r"badge/checks-(\d+)-", _ler("README.md"), True),
+            ("README.pt.md", r"(\d+) verifica", _ler("README.pt.md"), True),
+            ("README.pt.md (badge)", r"B5es-(\d+)-", _ler("README.pt.md"), True),
+            ("banner escuro", r"(\d+) verifica",
+             _ler("docs", "images", "aoquetenhodireito-wide-dark-1k.svg"), True),
+            ("banner claro", r"(\d+) verifica",
+             _ler("docs", "images", "aoquetenhodireito-wide-light-1k.svg"), True),
+            ("gates.yml", r"Full gate \((\d+) checks\)",
+             _ler(".github", "workflows", "gates.yml"), True)):
+        achados = re.findall(padrao, texto)
+        if not todas:
+            achados = achados[:1]
+        if not achados or any(int(n) != total for n in achados):
+            contagens.append("%s diz %s" % (rotulo, achados or "nada"))
+    check("skill-conta-os-checks-corretamente", not contagens,
+          "o sweep tem %d; %s" % (total, "; ".join(contagens)))
     return RESULTS
 
 

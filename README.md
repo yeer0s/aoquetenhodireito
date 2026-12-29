@@ -13,7 +13,7 @@
   <a href="#licença--licence"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="MIT"></a>
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen.svg" alt="zero dependencies">
   <img src="https://img.shields.io/badge/network-none-brightgreen.svg" alt="no network">
-  <img src="https://img.shields.io/badge/checks-38-brightgreen.svg" alt="38 checks">
+  <img src="https://img.shields.io/badge/checks-40-brightgreen.svg" alt="40 checks">
   <img src="https://img.shields.io/badge/statute-consolidated%20DR-informational.svg" alt="statute">
 </p>
 
@@ -57,23 +57,75 @@ DURACAO
   . base:      420 dias  (art. 37.o n.o 1 al. b) iii))
   . acrescimo:  60 dias  (art. 37.o n.o 2 al. a), 2 quinquenios)
   => 480 dias  (~16.0 meses)
+
+[... trimmed: the notices that follow must be read with the figure ...]
 ```
 
-No install. No dependencies. Python 3.8+.
+No install. No dependencies. CI runs Python 3.10–3.13; older versions are untested.
+
+On Windows PowerShell, the same command on one line:
+
+```powershell
+git clone https://github.com/yeer0s/aoquetenhodireito.git; cd aoquetenhodireito
+python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-registo 24 --remuneracao-total-12m 16800 --anos-carreira-20 12 --atinge-rmmg
+```
+
+### What each input means
+
+| Option | What to enter |
+|---|---|
+| `--idade` | your age on the date you became unemployed |
+| `--dias-trabalho-24m` | **days** of employed work with registered pay in the 24 months before that date (art. 22.º n.º 1 needs 360) |
+| `--meses-com-registo` | **months** with registered pay before unemployment (art. 37.º n.º 1) — a different quantity from the days above |
+| `--remuneracao-total-12m` | R: total registered pay in the first 12 calendar months that precede the 2nd month before the month you became unemployed (art. 28.º n.º 4). Holiday and Christmas pay due in that period count; severance does not |
+| `--anos-carreira-20` | years with registered pay within the last 20 years (art. 37.º n.º 2). Optional, but without it the duration can be longer than shown |
+| `--atinge-rmmg` | add it if the monthly pay behind R was at least the minimum wage (art. 29.º n.º 5) |
+| `--beneficio-anterior sim/nao` | whether you received unemployment benefit before (art. 37.º n.º 3); `sim` needs `--meses-apos-anterior` and `--anos-apos-anterior` |
+| `--facto CHAVE` | declares a refusal fact; `--recusas` lists the keys |
+| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year |
+| `--caso FILE.json` | the whole case as JSON instead of options (it cannot be mixed with them) |
+
+Your real figures are in Segurança Social Direta. `python scripts/desemprego.py --help`
+has the full list. Impossible input (negative pay, zero pay when there is an amount to compute, a
+negative count, a misspelled key) is an error, never a number.
+
+### Using it as a skill
+
+`SKILL.md` at the repository root is the skill file. For Claude Code, copy or
+clone this folder to `~/.claude/skills/aoquetenhodireito/` (it must keep
+`SKILL.md`, `scripts/` and `assets/` together); the assistant then runs
+`scripts/desemprego.py` locally. Nothing is installed and nothing leaves the
+machine.
 
 ## The number this tool cannot compute — said first, not in a footnote
 
-Art. 29.º n.os 2–3 caps the benefit at **75 %, and never more**, of the **net**
-reference remuneration. Art. 29.º n.º 4 defines net as gross minus the
-contributory rate **and income-tax withholding**.
+Art. 29.º n.º 2 caps the benefit at **75 %** of the **net** reference
+remuneration — a cap that yields only to the 1 × IAS minimum (n.º 1, final part) —
+and n.º 3 says the benefit can **in no case** exceed that net remuneration. Art.
+29.º n.º 4 defines net as gross minus the contributory rate **and income-tax
+withholding**.
 
 Your withholding depends on bracket, marital status, dependants and region. An
-offline program that never asks your tax situation **cannot** apply that cap
-without inventing a number.
+offline program that never asks your tax situation **cannot** apply those caps
+without inventing a number. It only applies n.º 3 on **gross** pay (R/12), which is
+never below net.
 
-So the figure is an **upper bound**. The real amount can be **lower**. Never
-higher. It says so on every qualifying output — and a check fails if any output
-omits it.
+So the figure is an **upper bound** on what arts. 28.º and 29.º give for the facts
+you declared. The real amount can be **lower**. It can be **higher** in two
+cases, and the output says both:
+
+- **Art. 28.º-A — a 10 % uplift.** Where, in the same household, both spouses or
+  partners, or the single parent, have dependent children (or equivalent) and
+  receive unemployment benefit or a cessation-of-activity benefit (n.º 1); or where
+  a couple has dependent children (or equivalent) and the other partner is
+  unemployed without benefit and registered with the public employment service
+  (n.os 2 and 3). **You must apply for it, with proof.** The engine does **not**
+  compute it: the statute does not say how it combines with the art. 29.º limits.
+- **Art. 29.º n.º 5 left unanswered.** Without `--atinge-rmmg` the 1.15 × IAS
+  floor is not applied. Where that floor could raise the figure, the output says
+  to what (for example €598.00 → €617.70).
+
+A check fails if any qualifying output omits this.
 
 A tool that gave you a confident €910 when the truth was €700 would do more damage
 than one that leaked your data, because you would have signed a lease on it.
@@ -83,8 +135,9 @@ than one that leaked your data, because you would have signed a lease on it.
 In [`porreceber`](https://github.com/yeer0s/porreceber) the dangerous error is
 declaring a live debt dead. **Here it is overstating a benefit.**
 
-So when uncertain, this engine returns the **lowest** amount and the **shortest**
-duration the statute allows. And that is not a claim in a README — a check tests
+So for the **duration**, where the text of the statute leaves a reading open, this
+engine takes the one that gives fewer days and says so in the output. The
+**amount** is an upper bound, with the two exceptions above. And a check tests
 **behaviour**: more salary can never yield less benefit, more career can never
 yield fewer days.
 
@@ -118,9 +171,16 @@ warns about this, and a check fails if it stops.
 | not resident in Portugal | entitlement requires national residence | 8.º n.º 1 |
 | former invalidity pensioner | own amounts and start date | 8.º n.º 3 |
 | partial benefit | autonomous calculation regime | 33.º |
-| voluntary exit without cause | no involuntary unemployment, no right — **but resignation *with* just cause IS involuntary** | 9.º n.º 6 |
+| voluntary exit without cause | no involuntary unemployment, no right — **but resignation *with* just cause IS involuntary, and so is resignation by a worker with domestic-violence victim status (art. 9.º n.º 7)** | 9.º n.º 6 |
 | attributable dismissal, no court action | the presumption needs proof of proceedings | 9.º n.º 2 |
 | **social** benefit (means test) | the DL 70/2010 equivalence scale isn't captured | 24.º n.º 2 |
+
+Declare a fact with `--facto KEY` (`--recusas` lists the keys) or under `factos`
+in a `--caso` JSON file.
+
+**Foreign nationals:** residence in Portugal is not enough. Art. 8.º n.º 2 also
+requires a valid residence title, the receipt for its renewal request, or one of the
+other titles it lists. The engine assumes you have one; it does not ask.
 
 A tool that answers everything is lying about something.
 
@@ -134,7 +194,7 @@ python scripts/oracle.py --mutation-test   # restores the dead 2012/13 uplift, d
 python scripts/oracle.py --blind-spots     # what this engine does NOT cover
 python scripts/sweep.py --self-test        # proves the gate can fail and recover
 python scripts/mutants.py                  # mutants against the product invariants
-python scripts/sweep.py                    # 38 checks
+python scripts/sweep.py                    # 40 checks
 python scripts/offline_audit.py            # static proof: no import/call path to the network
 ```
 
@@ -152,9 +212,12 @@ python scripts/offline_audit.py            # static proof: no import/call path t
   are easy to mistake for live law. Restoring them would inflate every figure by
   10 % — that is exactly the `--mutation-test` mutant.
 - **Product invariants**, not just arithmetic: always label the figure an upper
-  bound; **always label the duration one too**; never promise an amount; always
-  state that entitlement assumes involuntary unemployment under art. 9.º; always
-  explain the art. 28.º n.º 4 window for R; always route a failed qualifying period
+  bound, with the conditions that depends on (art. 28.º-A, minimum wage not
+  confirmed); always say the duration can be **shorter** — and, where a previous
+  benefit is declared, that it can be **longer** under art. 37.º n.º 5, which is
+  not modelled; when the career years are omitted, say it can be **longer** instead
+  of calling it an upper bound; never promise an amount; always state that entitlement assumes
+  involuntary unemployment under art. 9.º; always explain the art. 28.º n.º 4 window for R; always route a failed qualifying period
   to the social benefit; always warn that art. 36.º n.º 1 counts from the **claim
   date**, not the job-loss date; declaring a previous benefit **never lengthens**
   the duration, and shortens it where art. 37.º n.º 3 says so. Each has a mutant
@@ -179,6 +242,7 @@ controls. See [`SECURITY.md`](SECURITY.md).
   journal — not a private compilation.
 - **IAS 2026: €537.13** — Portaria n.º 480-A/2025/1, 30 December.
 - **RMMG 2026: €920.00** — Decreto-Lei n.º 139/2025, 29 December.
+- **Art. 28.º-A** (added by DL n.º 119/2021) is **cited, not captured**.
 
 The consolidated version is not a detail: this statute has been amended more than
 a dozen times, and the qualifying periods, amounts and durations were all touched.

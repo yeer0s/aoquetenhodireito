@@ -40,6 +40,8 @@ DURACAO
   . base:      420 dias  (art. 37.o n.o 1 al. b) iii))
   . acrescimo:  60 dias  (art. 37.o n.o 2 al. a), 2 quinquenios)
   => 480 dias  (~16.0 meses)
+
+[... cortado: seguem-se os avisos, que têm de ser lidos com o número ...]
 ```
 
 ```bash
@@ -49,17 +51,34 @@ python scripts/desemprego.py --recusas   # o que se recusa a calcular, e ao abri
 
 ## O número que este motor NÃO consegue calcular — dito à cabeça
 
-O art. 29.º n.os 2 e 3 limita o subsídio a **75 %, e nunca mais**, do valor
-**líquido** da remuneração de referência. E o n.º 4 define líquido como o ilíquido
-menos a taxa contributiva **e a taxa de retenção do IRS**.
+O art. 29.º n.º 2 limita o subsídio a **75 %** do valor **líquido** da remuneração
+de referência — limite que só cede perante o mínimo de 1 × IAS (parte final do
+n.º 1) — e o n.º 3 proíbe, **em qualquer caso**, que o subsídio exceda esse valor
+líquido. O n.º 4 define líquido como o ilíquido menos a taxa contributiva **e a
+taxa de retenção do IRS**.
 
 A retenção de IRS depende do escalão, do estado civil, dos dependentes e da
 região. Um programa offline que não pergunta a situação fiscal **não pode**
-aplicar este tecto sem inventar um número.
+aplicar estes tectos sem inventar um número. Aplica só o n.º 3 sobre o **ilíquido**
+(R/12), que nunca é inferior ao líquido.
 
-Por isso o valor devolvido é um **limite superior**. O valor real pode ser
-**menor**. Nunca maior. Isto aparece em **todas** as saídas com direito — há uma
-verificação que falha se alguma saída o omitir.
+Por isso o valor devolvido é um **limite superior** do que os arts. 28.º e 29.º
+dão com os factos declarados. O valor real pode ser **menor**. Pode ser **maior**
+em dois casos, e a saída diz ambos:
+
+- **Art. 28.º-A — majoração de 10 %.** Quando, no mesmo agregado familiar, ambos
+  os cônjuges ou pessoas em união de facto, ou o parente único no agregado
+  monoparental, têm filhos ou equiparados a cargo e são titulares de subsídio de
+  desemprego ou de um subsídio por cessação de atividade (n.º 1); ou quando o
+  casal tem filhos ou equiparados a cargo e o outro está desempregado sem subsídio
+  e inscrito no serviço público de emprego (n.os 2 e 3). **Tem de ser requerida,
+  com prova.** O motor **não a calcula**: a lei não diz como se combina com os
+  limites do art. 29.º.
+- **Art. 29.º n.º 5 sem resposta.** Sem `--atinge-rmmg` o piso de 1,15 × IAS não é
+  aplicado. Quando esse piso pode elevar o valor, a saída diz para quanto
+  (ex.: 598,00 € → 617,70 €).
+
+Há uma verificação que falha se alguma saída com direito o omitir.
 
 ## Direcção do erro — e porque é a inversa do projecto irmão
 
@@ -67,10 +86,10 @@ No [`porreceber`](https://github.com/yeer0s/porreceber) o erro perigoso é dizer
 que uma dívida está morta. **Aqui é sobrestimar um apoio**: quem conta com 900 €
 e recebe 700 € já assinou a renda.
 
-Perante dúvida, este motor devolve o valor **mais baixo** e a duração **mais
-curta** que a lei consinta. E não é uma declaração: há uma verificação que testa
-**comportamento** — mais salário nunca pode dar menos subsídio, mais carreira
-nunca pode dar menos dias.
+Na **duração**, onde o texto da lei deixa uma leitura em aberto, este motor escolhe
+a que dá menos dias e di-lo na saída. O **montante** é um limite superior, com as
+duas excepções acima. E há uma verificação que testa **comportamento** — mais
+salário nunca pode dar menos subsídio, mais carreira nunca pode dar menos dias.
 
 ## Não é um beco sem saída
 
@@ -94,8 +113,11 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 500        --meses-c
 
 Se retomou trabalho nos **primeiros seis meses** da prestação anterior, o n.º 4
 soma o período que ela considerou (`--retomou-6-meses sim` e as duas contagens
-dessa prestação). Declarar sem os números **rebenta** — cair em silêncio na
-contagem bruta seria usar exactamente a contagem que o n.º 3 proíbe.
+dessa prestação). Declarar a retoma **sem** essas duas contagens não dá erro: o
+motor **avisa** e fica no n.º 3, a leitura mais curta (caso `sd-23`). O que dá erro
+é declarar a prestação anterior sem o registo **posterior** a ela
+(`--meses-apos-anterior`, `--anos-apos-anterior`): a contagem bruta é a que o n.º 3
+proíbe.
 
 ## O que se recusa a calcular
 
@@ -105,9 +127,12 @@ contagem bruta seria usar exactamente a contagem que o n.º 3 proíbe.
 | não reside em Portugal | a titularidade exige residência em território nacional | 8.º n.º 1 |
 | ex-pensionista de invalidez | montantes e data de início próprios | 8.º n.º 3 |
 | subsídio parcial | regime autónomo de cálculo | 33.º |
-| saída voluntária sem justa causa | sem desemprego involuntário não há direito — **mas a resolução com justa causa pelo trabalhador É involuntária** | 9.º n.º 6 |
+| saída voluntária sem justa causa | sem desemprego involuntário não há direito — **mas a resolução com justa causa pelo trabalhador É involuntária, e também a denúncia pelo trabalhador com o estatuto de vítima de violência doméstica (art. 9.º n.º 7)** | 9.º n.º 6 |
 | despedimento imputável sem acção judicial | a presunção só opera com prova da acção | 9.º n.º 2 |
 | subsídio **social** (condição de recursos) | a escala de equivalência do DL 70/2010 não está capturada | 24.º n.º 2 |
+
+Cada facto declara-se com `--facto CHAVE` (as chaves estão em `--recusas`) ou em
+`factos` no JSON de `--caso`. Um facto ou uma chave mal escritos dão erro.
 
 Uma ferramenta que responde a tudo está a mentir sobre alguma coisa.
 
@@ -121,7 +146,7 @@ python scripts/oracle.py --mutation-test   # repõe a majoração morta de 2012/
 python scripts/oracle.py --blind-spots     # o que este motor NÃO cobre
 python scripts/sweep.py --self-test        # prova que o gate sabe falhar e voltar a passar
 python scripts/mutants.py                  # mutantes contra os invariantes de produto
-python scripts/sweep.py                    # 38 verificações
+python scripts/sweep.py                    # 40 verificações
 python scripts/offline_audit.py            # prova estática: sem caminho de importação para a rede
 ```
 
@@ -141,9 +166,12 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   do DR e são fáceis de confundir com direito vigente. Repô-las inflacionaria tudo
   em 10 % — é exactamente esse o mutante do `--mutation-test`.
 - **Invariantes de produto**, não só aritmética: o valor é sempre rotulado como
-  limite superior — **e a duração também**; nunca se promete um valor; declara-se
-  sempre que a estimativa **assume desemprego involuntário** nos termos do art.
-  9.º; explica-se sempre a janela de R do art. 28.º n.º 4; falhar o prazo
+  limite superior, com as condições de que isso depende (art. 28.º-A, RMMG por
+  confirmar); diz-se sempre que a duração pode ser **menor** — e, com uma
+  prestação anterior declarada, que pode ser **maior** pelo art. 37.º n.º 5, que
+  não é modelado; sem os anos de carreira, diz-se que pode ser **maior** em vez de
+  lhe chamar limite superior; nunca se promete um valor; declara-se sempre que a estimativa
+  **assume desemprego involuntário** nos termos do art. 9.º; explica-se sempre a janela de R do art. 28.º n.º 4; falhar o prazo
   encaminha para o subsídio social; avisa-se sempre que o art. 36.º n.º 1 conta
   desde o **requerimento**, não desde o desemprego; declarar uma prestação
   anterior **nunca alonga** a duração face ao cálculo bruto, e **encurta-a** quando
@@ -167,6 +195,7 @@ determinado — ver `SECURITY.md`.
   Fonte: **Diário da República** (`legislacao-consolidada/decreto-lei/2006-34533075`).
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.
+- **Art. 28.º-A** (aditado pelo DL n.º 119/2021) — **citado, não capturado**.
 
 A versão consolidada não é um detalhe: este diploma foi alterado mais de uma
 dezena de vezes, e os prazos de garantia, os montantes e os períodos de concessão
@@ -175,6 +204,23 @@ foram todos mexidos.
 ---
 
 ## Changelog
+
+### v1.2.0 — 2026-12-29
+
+- **O subsídio deixa de poder exceder o salário ilíquido** (art. 29.º n.º 3): com
+  R = 6000 dava 537,13 €, ou 617,70 € com a RMMG confirmada; dá 500,00 €. Os casos
+  `sd-03` e `sd-04` codificavam o defeito e mudaram de propósito.
+- **A saída diz quando o valor pode ser maior**: majoração de 10 % do art. 28.º-A,
+  e piso de 1,15 × IAS quando falta `--atinge-rmmg`.
+- **Entrada impossível dá erro**: R negativo (ou zero, quando há montante a calcular), NaN, contagens negativas, idade fora de
+  1–120 (plausibilidade, **não** limite legal), factos que não sejam
+  `true`/`false`, chaves desconhecidas, `--caso` misturado com opções soltas.
+- **Novas opções**: `--facto` e `--data-desemprego`. `--anos-carreira-20` omitido
+  deixa de apagar os anos declarados com `--beneficio-anterior sim`.
+- A saída nomeia o art. 9.º n.º 7 (vítima de violência doméstica), o art. 9.º n.º 2
+  al. b) e o art. 8.º n.º 2 (título de residência).
+
+**Estado:** 40 casos dourados, 40 verificações, 27 mutantes, 108960 combinações.
 
 ### v1.1.0 — 2026-09-28
 

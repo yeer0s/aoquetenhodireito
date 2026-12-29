@@ -29,17 +29,32 @@ Nem os autores nem o projecto Mowei têm qualquer relação com a Segurança Soc
 
 Esta é a limitação mais importante do programa, e não está escondida numa nota.
 
-O art. 29.º n.os 2 e 3 do DL 220/2006 limita o subsídio a **75 %, e nunca mais**,
-do valor **líquido** da remuneração de referência. O n.º 4 define líquido como o
-ilíquido menos a taxa contributiva **e a taxa de retenção do IRS**.
+O art. 29.º n.º 2 do DL 220/2006 limita o subsídio a **75 %** do valor **líquido**
+da remuneração de referência — limite que só cede perante o mínimo de 1 × IAS
+(parte final do n.º 1) — e o n.º 3 proíbe, **em qualquer caso**, que o subsídio
+exceda esse valor líquido. O n.º 4 define líquido como o ilíquido menos a taxa
+contributiva **e a taxa de retenção do IRS**.
 
 A sua retenção de IRS depende do escalão, do estado civil, do número de
 dependentes e da região. Este programa **não pergunta** a sua situação fiscal e
-por isso **não pode** aplicar esse tecto.
+por isso **não pode** aplicar esses tectos: só aplica o n.º 3 sobre o valor
+**ilíquido**, que nunca é inferior ao líquido.
 
 **Consequência prática:** o valor que a Segurança Social apurar pode ser **menor**
-do que o apresentado aqui. Nunca maior. **Não assuma compromissos financeiros —
-rendas, prestações, créditos — com base neste número.**
+do que o apresentado aqui. **Não assuma compromissos financeiros — rendas,
+prestações, créditos — com base neste número.**
+
+**As duas situações em que pode ser maior**, ambas ditas na saída do programa:
+
+- a **majoração de 10 % do art. 28.º-A** (agregados com filhos ou equiparados a
+  cargo em que ambos os cônjuges ou pessoas em união de facto, ou o parente único,
+  são titulares de subsídio de desemprego ou de um subsídio por cessação de
+  atividade; ou em que o outro membro do casal está desempregado sem subsídio e
+  inscrito no serviço público de emprego). Depende de **requerimento**, e o
+  programa **não a calcula**: a lei não diz como se combina com os limites do art.
+  29.º;
+- o **piso de 1,15 × IAS do art. 29.º n.º 5**, quando não indicou se as
+  remunerações atingem a RMMG (`--atinge-rmmg`).
 
 ### 3. A responsabilidade é de quem decide
 
@@ -98,15 +113,25 @@ approval and cannot be relied on before any authority.
 
 ### 2. The figure shown is an UPPER BOUND
 
-Art. 29.º n.os 2–3 of DL 220/2006 caps the benefit at **75 %, and never more**, of
-the **net** reference remuneration, and n.º 4 defines net as gross minus the
-contributory rate **and income-tax withholding**. Withholding depends on bracket,
-marital status, dependants and region — this program does not ask, and therefore
-**cannot** apply that cap.
+Art. 29.º n.º 2 of DL 220/2006 caps the benefit at **75 %** of the **net**
+reference remuneration — a cap that yields only to the 1 × IAS minimum — n.º 3
+says it can **in no case** exceed that net remuneration, and n.º 4 defines net as
+gross minus the contributory rate **and income-tax withholding**. Withholding
+depends on bracket, marital status, dependants and region — this program does not
+ask, and therefore **cannot** apply those caps; it only applies n.º 3 on **gross**
+pay, which is never below net.
 
-The amount Social Security determines may be **lower** than shown here. Never
-higher. **Do not commit to rent, loans or instalments on the basis of this
-figure.**
+The amount Social Security determines may be **lower** than shown here. **Do not
+commit to rent, loans or instalments on the basis of this figure.**
+
+It can be **higher** in two situations, both stated in the output: the **10 %
+uplift of art. 28.º-A** (households with dependent children, or equivalent, where
+both partners, or the single parent, receive unemployment benefit or a
+cessation-of-activity benefit, or where the other partner is unemployed without
+benefit and registered with the public employment service — on application; **not
+computed**, because the statute does not say how it combines with the art. 29.º
+limits), and the **1.15 × IAS floor of art. 29.º n.º 5** when you did not say
+whether your pay reached the minimum wage (`--atinge-rmmg`).
 
 ### 3. Responsibility sits with the person deciding
 
@@ -134,4 +159,4 @@ no liability for any damages, including financial decisions based on its estimat
 
 ---
 
-*Última revisão: 2026-07-27 · [mowei.pt](https://mowei.pt)*
+*Última revisão: 2026-12-29 · [mowei.pt](https://mowei.pt)*

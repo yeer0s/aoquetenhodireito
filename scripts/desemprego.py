@@ -8,23 +8,27 @@ O QUE FAZ
     fundamenta cada numero.
 
 O TECTO QUE ESTE MOTOR NAO CONSEGUE CALCULAR
-    O art. 29.o n.os 2 e 3 limita o subsidio a 75 % - e nunca mais - do valor
-    LIQUIDO da remuneracao de referencia. O n.o 4 define liquido como o iliquido
-    menos a taxa contributiva E A TAXA DE RETENCAO DO IRS.
+    O art. 29.o n.o 2 limita o subsidio a 75 % do valor LIQUIDO da remuneracao de
+    referencia - limite que so cede perante o minimo de 1 x IAS da parte final do
+    n.o 1 - e o n.o 3 proibe, EM QUALQUER CASO, que o subsidio exceda esse valor
+    liquido. O n.o 4 define liquido como o iliquido menos a taxa contributiva E A
+    TAXA DE RETENCAO DO IRS.
 
     A retencao de IRS depende do escalao, do estado civil, do numero de
     dependentes e da regiao. Um programa offline que nao pergunta a situacao
-    fiscal NAO PODE aplicar este tecto sem inventar um numero.
+    fiscal NAO PODE aplicar estes tectos sem inventar um numero. Aplica so o n.o 3
+    sobre o ILIQUIDO (R/12), que nunca e inferior ao liquido.
 
-    Por isso o valor devolvido e um LIMITE SUPERIOR. O valor real da Seguranca
-    Social pode ser menor. Nunca maior. Isto e dito em todas as saidas, e nao
-    numa nota de rodape.
+    Por isso o valor devolvido e um LIMITE SUPERIOR do que os arts. 28.o e 29.o
+    dao com os factos declarados. Pode ser MAIOR em dois casos, ambos ditos na
+    saida: a majoracao de 10 % do art. 28.o-A (nao calculada) e o piso de
+    1,15 x IAS do art. 29.o n.o 5, se a RMMG ficou sem resposta.
 
 DIRECCAO DO ERRO - e o inverso do projecto irmao
     No `porreceber` o erro perigoso e dizer que uma divida esta morta. Aqui e
     SOBRESTIMAR um apoio: quem conta com 900 EUR e recebe 700 EUR ja assinou a
-    renda. Perante duvida, este motor devolve o valor MAIS BAIXO e a duracao MAIS
-    CURTA que a lei consinta.
+    renda. Na DURACAO, onde o texto da lei deixa uma leitura em aberto, este motor
+    escolhe a que da menos dias e di-lo. O MONTANTE e um limite superior.
 
 Sem dependencias. Sem rede. stdlib apenas.
 """
@@ -37,7 +41,7 @@ import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
-ALGORITHM_VERSION = "1.1.0"
+ALGORITHM_VERSION = "1.2.0"
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -149,13 +153,32 @@ def _tri(caso, chave):
     return v
 
 
-def _contagem(caso, chave):
+def _inteiro(caso, chave, minimo=0):
+    """Inteiro >= minimo, ou None se ausente. Nunca trunca (25.7 nao e 25) e recusa
+    bool, texto, NaN e infinito."""
     v = caso.get(chave)
     if v is None:
         return None
-    if isinstance(v, bool) or int(v) != v or int(v) < 0:
-        raise ValueError("%s tem de ser um inteiro >= 0 (recebido %r)" % (chave, v))
+    if (isinstance(v, bool) or not isinstance(v, (int, float))
+            or not abs(v) < float("inf") or int(v) != v or v < minimo):
+        raise ValueError("%s tem de ser um numero inteiro >= %d (recebido %r)"
+                         % (chave, minimo, v))
     return int(v)
+
+
+def _exigir(caso, chave):
+    if caso.get(chave) is None:
+        raise ValueError("falta %s: sem esse numero o motor nao calcula" % chave)
+    return caso[chave]
+
+
+def _remuneracao(v):
+    """R do art. 28.o n.o 4: um numero finito e nao negativo. O zero so e recusado onde
+    R e usado (montante_mensal): uma recusa ou menos de 360 dias nao dependem de R."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not (0 <= v < float("inf")):
+        raise ValueError("remuneracao_total_12m tem de ser um numero finito e nao "
+                         "negativo (recebido %r)" % (v,))
+    return float(v)
 
 
 def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
@@ -167,10 +190,10 @@ def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
     """
     ant = _tri(caso, "beneficio_anterior")
     retomou = _tri(caso, "retomou_nos_primeiros_6_meses")
-    m_apos = _contagem(caso, "meses_com_registo_apos_anterior")
-    a_apos = _contagem(caso, "anos_carreira_apos_anterior")
-    m_ant = _contagem(caso, "meses_considerados_no_anterior")
-    a_ant = _contagem(caso, "anos_considerados_no_anterior")
+    m_apos = _inteiro(caso, "meses_com_registo_apos_anterior")
+    a_apos = _inteiro(caso, "anos_carreira_apos_anterior")
+    m_ant = _inteiro(caso, "meses_considerados_no_anterior")
+    a_ant = _inteiro(caso, "anos_considerados_no_anterior")
     passos, avisos = [], []
 
     if ant is not True:
@@ -183,7 +206,7 @@ def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
             raise ValueError("%s so faz sentido com beneficio_anterior=true (art. 37.o "
                              "n.os 3-4); recebido beneficio_anterior=%r"
                              % (", ".join(soltos), ant))
-        return {"meses": meses_registo, "anos": anos_carreira_20,
+        return {"meses": meses_registo, "anos": anos_carreira_20 or 0,
                 "regra": "desconhecido" if ant is None else "sem_anterior",
                 "passos": passos, "avisos": avisos}
 
@@ -217,7 +240,16 @@ def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
         passos.append("Nunca mais do que o total declarado: %d meses -> %d."
                       % (meses_ef, meses_registo))
         meses_ef = meses_registo
-    if anos_ef > anos_carreira_20:
+    if anos_carreira_20 is None:
+        # Total nao declarado: e pelo menos a parte declarada, logo contam os anos do
+        # n.o 3. A soma do n.o 4 precisa do total que a limita - sem ele nao e feita.
+        anos_ef = a_apos
+        avisos.append("Nao declarou o total de anos com registo nos ultimos 20 "
+                      "(--anos-carreira-20): para o acrescimo contam so os %d anos "
+                      "posteriores ao termo da concessao anterior (art. 37.o n.o 3).%s"
+                      % (a_apos, " O n.o 4 foi aplicado so aos MESES: o acrescimo real "
+                                 "pode ser MAIOR." if regra == "n3+n4" else ""))
+    elif anos_ef > anos_carreira_20:
         passos.append("Nunca mais do que o total declarado nos ultimos 20 anos: %d anos -> %d. "
                       "O texto do n.o 4 nao diz se a janela de 20 anos do n.o 2 se lhe aplica; "
                       "o motor le-o pela via mais curta." % (anos_ef, anos_carreira_20))
@@ -238,7 +270,8 @@ def contagem_37_3_4(meses_registo, anos_carreira_20, caso):
 
 def duracao(idade, meses_registo, anos_carreira_20, caso=None):
     """Art. 37.o n.os 1 a 4, encadeados. O que o analisar() e o crosscheck usam."""
-    c = contagem_37_3_4(int(meses_registo), int(anos_carreira_20), caso or {})
+    anos = None if anos_carreira_20 is None else int(anos_carreira_20)
+    c = contagem_37_3_4(int(meses_registo), anos, caso or {})
     base, acresc, alinea, quinq, alm = periodo_concessao(idade, c["meses"], c["anos"])
     return {"dias_base": base, "acrescimo_dias": acresc, "alinea": alinea,
             "quinquenios_contados": quinq, "alinea_acrescimo": alm,
@@ -248,10 +281,15 @@ def duracao(idade, meses_registo, anos_carreira_20, caso=None):
 # ------------------------------------------------------------------- montante
 
 def montante_mensal(remuneracao_total_12m, const, remuneracoes_atingem_rmmg=None):
-    """Art. 28.o + art. 29.o n.os 1 e 5. Devolve dict com o encadeamento visivel.
+    """Art. 28.o + art. 29.o n.os 1, 3 (so sobre o ILIQUIDO) e 5. Devolve dict com o
+    encadeamento visivel.
 
-    NAO aplica o tecto dos n.os 2/3 do art. 29.o - ver o docstring do modulo.
+    NAO aplica o tecto do n.o 2 do art. 29.o - ver o docstring do modulo.
     """
+    remuneracao_total_12m = _remuneracao(remuneracao_total_12m)
+    if remuneracao_total_12m == 0:
+        raise ValueError("remuneracao_total_12m tem de ser maior do que zero para calcular "
+                         "o montante (recebido 0)")
     ias = const["IAS"]["valor"]
     taxa = const["taxa_subsidio"]["percentagem"]
 
@@ -283,20 +321,51 @@ def montante_mensal(remuneracao_total_12m, const, remuneracoes_atingem_rmmg=None
     # da media anual estaria errado, porque a media pode atingir a RMMG sem que as
     # remuneracoes mensais a atinjam.
     piso_maj = 1.15 * ias
+    antes_do_n5 = valor
     if remuneracoes_atingem_rmmg and valor < piso_maj:
         passos.append("Art. 29.o n.o 5: remuneracoes atingem a RMMG (%.2f EUR) -> piso "
-                      "majorado de 1,15 x IAS = %.2f EUR." % (const["RMMG"]["valor"], piso_maj))
+                      "majorado de 1,15 x IAS = %.2f EUR. O n.o 5 aplica-se sem prejuizo dos "
+                      "limites do decreto-lei: o tecto de 75 %% do liquido (n.o 2, que so "
+                      "cede perante o minimo de 1 x IAS) e o do n.o 3 tambem limitam este "
+                      "piso. O motor nao conhece o liquido e nao calcula o tecto do n.o 2: "
+                      "o valor real pode ser menor."
+                      % (const["RMMG"]["valor"], piso_maj))
         valor = piso_maj
-    elif remuneracoes_atingem_rmmg is None:
-        passos.append("Art. 29.o n.o 5 NAO aplicado: nao foi confirmado se as remuneracoes "
-                      "atingem a RMMG. Se atingirem, o piso sobe a %.2f EUR." % piso_maj)
+
+    # Art. 29.o n.o 3: o subsidio nao excede "em qualquer caso" o valor liquido - vale
+    # tambem contra os pisos do n.o 1 e do n.o 5, e por isso vem DEPOIS deles. O motor
+    # so conhece o iliquido, que nunca e inferior ao liquido: e um tecto seguro.
+    # O n.o 2 tambem limita o piso do n.o 5 ("sem prejuizo dos limites..."), mas incide
+    # sobre o liquido, que o motor nao conhece: nao e calculado, e a saida di-lo.
+    # NAO trocar por min(valor, 0,75 x R/12): o n.o 2 cede perante o minimo de 1 x IAS.
+    tecto_iliquido = ref_diaria * 30.0
+    if valor > tecto_iliquido:
+        passos.append("Art. 29.o n.o 3: o subsidio nao pode, em qualquer caso, exceder o "
+                      "valor LIQUIDO da remuneracao de referencia. O motor so conhece o "
+                      "ILIQUIDO, %.2f EUR/mes -> reduzido a esse valor. O tecto real, "
+                      "sobre o liquido, e MAIS BAIXO." % tecto_iliquido)
+        valor = tecto_iliquido
+
+    # RMMG sem resposta: diz-se para quanto o n.o 5 elevaria o valor (ja depois do
+    # tecto do n.o 3), e so quando o pode mesmo elevar.
+    se_atingir_rmmg = None
+    if remuneracoes_atingem_rmmg is None:
+        alternativa = round(min(max(antes_do_n5, piso_maj), tecto_iliquido), 2)
+        if alternativa > round(valor, 2):
+            se_atingir_rmmg = alternativa
+            passos.append("Art. 29.o n.o 5 NAO aplicado: nao foi confirmado se as "
+                          "remuneracoes atingem a RMMG (%.2f EUR). Se atingirem, o valor "
+                          "sobe ate %.2f EUR (--atinge-rmmg)."
+                          % (const["RMMG"]["valor"], alternativa))
 
     return {"remuneracao_referencia_diaria": round(ref_diaria, 4),
             "bruto_mensal_antes_de_limites": round(bruto_mensal, 2),
             "montante_mensal": round(valor, 2),
+            "montante_se_atingir_rmmg": se_atingir_rmmg,
             "tecto_2_5_ias": round(tecto, 2),
             "piso_1_ias": round(piso, 2),
             "piso_majorado_1_15_ias": round(piso_maj, 2),
+            "tecto_iliquido_art_29_3": round(tecto_iliquido, 2),
             "passos": passos}
 
 
@@ -330,10 +399,13 @@ RECUSAS = [
     ("saida_voluntaria_sem_justa_causa",
      "Pediu a demissao sem justa causa, ou nao pediu a renovacao de um contrato "
      "que dela dependia.",
-     "Art. 9.o: o desemprego so e involuntario nos casos do n.o 1. O n.o 6 exclui "
-     "expressamente quem nao solicita a renovacao. Sem desemprego involuntario nao ha "
-     "direito ao subsidio. ATENCAO: a resolucao com JUSTA CAUSA pelo trabalhador "
-     "(art. 9.o n.o 1 al. c) E involuntaria - se for o seu caso, nao marque este facto.",
+     "Art. 9.o: o desemprego so e involuntario nos casos que o artigo enumera. O n.o 6 "
+     "exclui expressamente quem nao solicita a renovacao. Sem desemprego involuntario "
+     "nao ha direito ao subsidio. ATENCAO, duas situacoes em que quem sai por "
+     "iniciativa propria TEM desemprego involuntario - se for o seu caso, nao marque "
+     "este facto: a resolucao com JUSTA CAUSA pelo trabalhador (art. 9.o n.o 1 al. c)); "
+     "e a denuncia do contrato pelo trabalhador com o estatuto de vitima de violencia "
+     "domestica (art. 9.o n.o 7).",
      "9.o n.o 6"),
 
     ("despedimento_por_facto_imputavel_sem_accao",
@@ -361,15 +433,84 @@ RECUSAS_POR_CHAVE = {r[0]: r for r in RECUSAS}
 
 # ----------------------------------------------------------------------- motor
 
-def analisar(caso, const=None):
-    const = const or carregar_constantes()
-    recusas, avisos = [], []
+# Todas as chaves que o motor le num caso. Uma chave fora desta lista e um erro.
+CHAVES_CASO = ("idade", "dias_trabalho_24m", "meses_com_registo",
+               "remuneracao_total_12m", "anos_carreira_ultimos_20",
+               "remuneracoes_atingem_rmmg", "factos", "data_desemprego") + CHAVES_HISTORICO
 
-    factos = caso.get("factos") or {}
-    desconhecidas = sorted(set(factos) - set(RECUSAS_POR_CHAVE))
+# Limite de plausibilidade, NAO uma idade legal de acesso.
+IDADE_PLAUSIVEL = (1, 120)
+
+
+def _validar(caso):
+    """Entrada impossivel da erro, nunca um numero. Devolve (factos, data_desemprego).
+
+    Valida o que estiver PRESENTE; o que falta e exigido onde e lido (um caso de
+    recusa nao precisa de remuneracoes).
+    """
+    if not isinstance(caso, dict):
+        raise ValueError("o caso tem de ser um objecto JSON {chave: valor} (recebido %s)"
+                         % type(caso).__name__)
+    estranhas = sorted(str(k) for k in set(caso) - set(CHAVES_CASO))
+    if estranhas:
+        raise ValueError("chaves desconhecidas no caso: %s. Chaves aceites: %s"
+                         % (", ".join(estranhas), ", ".join(CHAVES_CASO)))
+
+    factos = caso.get("factos")
+    if factos is None:
+        factos = {}
+    if not isinstance(factos, dict):
+        raise ValueError("factos tem de ser um objecto {facto: true/false} (recebido %r)"
+                         % (factos,))
+    desconhecidas = sorted(str(k) for k in set(factos) - set(RECUSAS_POR_CHAVE))
     if desconhecidas:
         raise ValueError("factos desconhecidos (nao ha porta de recusa definida): %s"
                          % ", ".join(desconhecidas))
+    for chave in sorted(factos):
+        if not isinstance(factos[chave], bool):
+            raise ValueError("factos.%s tem de ser true ou false (recebido %r)"
+                             % (chave, factos[chave]))
+
+    _tri(caso, "remuneracoes_atingem_rmmg")
+    if caso.get("remuneracao_total_12m") is not None:
+        _remuneracao(caso["remuneracao_total_12m"])
+    for chave in ("dias_trabalho_24m", "meses_com_registo", "anos_carreira_ultimos_20"):
+        _inteiro(caso, chave)
+    idade = _inteiro(caso, "idade", IDADE_PLAUSIVEL[0])
+    if idade is not None and idade > IDADE_PLAUSIVEL[1]:
+        raise ValueError("idade tem de ser um numero inteiro entre %d e %d (recebido %r)"
+                         % (IDADE_PLAUSIVEL[0], IDADE_PLAUSIVEL[1], caso["idade"]))
+
+    data = caso.get("data_desemprego")
+    if data is not None:
+        try:
+            data = _dt.date.fromisoformat(data)
+        except (TypeError, ValueError):
+            raise ValueError("data_desemprego tem de ser uma data AAAA-MM-DD (recebido %r)"
+                             % (caso["data_desemprego"],))
+    return factos, data
+
+
+def analisar(caso, const=None, hoje=None):
+    const = const or carregar_constantes()
+    recusas, avisos = [], []
+
+    factos, data_desemprego = _validar(caso)
+
+    # As constantes sao de UM ano, e quem usa o programa nao corre o sweep.
+    ano_const = const["_meta"]["ano_vigente"]
+    hoje = hoje or _dt.date.today()
+    outro_ano = None
+    if data_desemprego is not None:
+        if data_desemprego.year != ano_const:
+            outro_ano = "a data do desemprego declarada e %s" % data_desemprego.isoformat()
+    elif hoje.year > ano_const:
+        outro_ano = "hoje e %d" % hoje.year
+    if outro_ano:
+        avisos.append("CONSTANTES DE OUTRO ANO: o IAS e a RMMG deste programa sao os de %d "
+                      "e %s. Os montantes mostrados podem estar errados - actualize o "
+                      "programa ou confirme na Seguranca Social." % (ano_const, outro_ano))
+
     for chave in sorted(factos):
         if factos[chave]:
             r = RECUSAS_POR_CHAVE[chave]
@@ -398,7 +539,7 @@ def analisar(caso, const=None):
         return _rodape(out)
 
     # ---- prazo de garantia (art. 22.o n.o 1) --------------------------------
-    dias = int(caso["dias_trabalho_24m"])
+    dias = int(_exigir(caso, "dias_trabalho_24m"))
     cumpre = dias >= 360
     out["prazo_de_garantia"] = {
         "exigido_dias": 360,
@@ -431,15 +572,14 @@ def analisar(caso, const=None):
         return _rodape(out)
 
     # ---- montante -----------------------------------------------------------
-    m = montante_mensal(float(caso["remuneracao_total_12m"]), const,
+    m = montante_mensal(_exigir(caso, "remuneracao_total_12m"), const,
                         caso.get("remuneracoes_atingem_rmmg"))
     out["montante"] = m
 
     # ---- duracao ------------------------------------------------------------
-    idade = int(caso["idade"])
-    meses = int(caso["meses_com_registo"])
-    anos20 = int(caso.get("anos_carreira_ultimos_20") or 0)
-    d = duracao(idade, meses, anos20, caso)
+    # anos_carreira_ultimos_20 ausente = nao declarado, e nao zero (contagem_37_3_4).
+    d = duracao(int(_exigir(caso, "idade")), _exigir(caso, "meses_com_registo"),
+                caso.get("anos_carreira_ultimos_20"), caso)
     c = d["contagem"]
     base, acresc, alinea, quinq, alm = (d["dias_base"], d["acrescimo_dias"], d["alinea"],
                                         d["quinquenios_contados"], d["alinea_acrescimo"])
@@ -458,28 +598,63 @@ def analisar(caso, const=None):
         "passos": c["passos"],
     }
 
+    # Sem os anos de carreira falta o acrescimo do n.o 2: nao se diz "0 dias" do que nao
+    # foi declarado. Com prestacao anterior contam os anos posteriores, sempre declarados.
+    sem_anos = (caso.get("anos_carreira_ultimos_20") is None
+                and c["regra"] not in ("n3", "n3+n4"))
+    if sem_anos:
+        frase_acresc = "sem acrescimo: anos de carreira nao declarados; pode ser MAIOR"
+    else:
+        frase_acresc = ("mais %d dias de acrescimo pelo n.o 2 (%d quinquenios de carreira)"
+                        % (acresc, quinq))
+
     out["estado"] = "TEM_DIREITO"
     out["o_que_isto_significa"] = (
         "Cumpre o prazo de garantia (%d dias >= 360, art. 22.o n.o 1). Estimativa: ate "
         "%.2f EUR por mes, durante %d dias (%.1f meses) - %d dias de base pelo art. 37.o "
-        "n.o 1 al. %s, mais %d dias de acrescimo pelo n.o 2 (%d quinquenios de carreira)."
+        "n.o 1 al. %s, %s."
         % (dias, m["montante_mensal"], base + acresc, (base + acresc) / 30.0,
-           base, alinea, acresc, quinq))
+           base, alinea, frase_acresc))
     if c["regra"] in ("n3", "n3+n4"):
         out["o_que_isto_significa"] += (
             " Contados so os periodos que o art. 37.o n.o 3%s admite: %d meses, %d anos."
             % (" e o n.o 4" if c["regra"] == "n3+n4" else "", c["meses"], c["anos"]))
 
-    # A frase que nao pode faltar. Ver o docstring do modulo.
+    # A frase que nao pode faltar, com as condicoes de que depende.
+    pode_subir = ("a majoracao de 10 % do art. 28.o-A, explicada abaixo, que este valor "
+                  "NAO inclui")
+    if m["montante_se_atingir_rmmg"] is not None:
+        pode_subir += (
+            "; e o piso do art. 29.o n.o 5, porque NAO foi confirmado se as remuneracoes "
+            "atingem a RMMG - se atingirem, eleva este valor ate %.2f EUR (declare-o com "
+            "--atinge-rmmg)" % m["montante_se_atingir_rmmg"])
     out["este_valor_e_um_limite_superior"] = (
-        "IMPORTANTE - %.2f EUR e um LIMITE SUPERIOR, nao uma promessa. O art. 29.o "
-        "n.os 2 e 3 limita o subsidio a 75 %% - e nunca mais - do valor LIQUIDO da sua "
-        "remuneracao de referencia, e o n.o 4 define liquido como o iliquido menos a "
-        "taxa contributiva E A RETENCAO DE IRS. A sua retencao de IRS depende do "
-        "escalao, do estado civil, dos dependentes e da regiao: este programa nao a "
-        "pergunta e por isso NAO PODE aplicar esse tecto. O valor que a Seguranca "
-        "Social apurar pode ser MENOR do que este. Nunca maior. Nao assuma "
-        "compromissos financeiros com base neste numero."
+        "IMPORTANTE - %.2f EUR nao e uma promessa. E o LIMITE SUPERIOR do que os arts. "
+        "28.o e 29.o dao com os factos declarados. Pode ser MENOR: o art. 29.o n.o 2 "
+        "limita o subsidio a 75 %% do valor LIQUIDO da sua remuneracao de referencia "
+        "(limite que so cede perante o minimo de 1 x IAS do n.o 1) e o n.o 3 proibe, em "
+        "qualquer caso, que exceda esse valor liquido. O liquido e o iliquido menos a taxa "
+        "contributiva E A RETENCAO DE IRS (n.o 4), que depende do escalao, do estado civil, "
+        "dos dependentes e da regiao: este programa nao a pergunta e so aplica o n.o 3 "
+        "sobre o ILIQUIDO (%.2f EUR/mes). Pode ser MAIOR por: %s. Nao assuma compromissos "
+        "financeiros com base neste numero."
+        % (m["montante_mensal"], m["tecto_iliquido_art_29_3"], pode_subir))
+
+    # Art. 28.o-A: o texto nao diz se os limites do art. 29.o se aplicam antes ou
+    # depois dos 10 %. Por isso o motor AVISA e nao calcula.
+    out["majoracao_art_28_A"] = (
+        "PODE TER DIREITO A MAIS 10 %% - art. 28.o-A: o montante diario e majorado em 10 %% "
+        "quando, no mesmo agregado familiar, ambos os conjuges ou pessoas em uniao de "
+        "facto, ou o parente unico no agregado monoparental, tenham filhos ou equiparados "
+        "a cargo e sejam titulares de subsidio de desemprego, subsidio por cessacao de "
+        "atividade ou subsidio por cessacao de atividade profissional (n.o 1). Tambem "
+        "quando o casal tenha filhos ou equiparados a cargo e o outro conjuge ou pessoa em "
+        "uniao de facto esteja desempregado sem subsidio e inscrito para procura de "
+        "emprego no servico publico de emprego (n.os 2 e 3). Entre conjuges ou pessoas em "
+        "uniao de facto, a majoracao e de 10 %% para cada beneficiario (n.o 4). Depende de "
+        "requerimento e de prova das condicoes (n.o 7): se for o seu caso, peca-a. Os "
+        "%.2f EUR acima NAO a incluem: a lei nao diz como se combina com os limites do "
+        "art. 29.o, e este motor nao a calcula."
         % m["montante_mensal"])
 
     # O art. 8.o n.o 1 condiciona a titularidade a cessacao "nos termos do artigo
@@ -488,13 +663,20 @@ def analisar(caso, const=None):
     # condicao de que ele depende. Passa a enuncia-la.
     out["esta_estimativa_assume"] = (
         "ASSUME desemprego INVOLUNTARIO nos termos do art. 9.o - iniciativa do "
-        "empregador, caducidade do contrato, resolucao com JUSTA CAUSA pelo "
-        "trabalhador, ou acordo de revogacao. NAO tem direito se: pediu a demissao "
-        "sem justa causa; recusou injustificadamente continuar ao servico no termo "
-        "do contrato quando isso lhe foi proposto (art. 9.o n.o 3); ou nao pediu a "
-        "renovacao de um contrato que dela dependia (art. 9.o n.o 6). Se foi "
-        "despedido por facto que lhe e imputavel, a presuncao de involuntariedade so "
-        "opera se intentar accao judicial (art. 9.o n.o 2).")
+        "empregador, caducidade do contrato nao determinada por atribuicao de pensao, "
+        "resolucao com JUSTA CAUSA pelo trabalhador, acordo de revogacao nos termos "
+        "do decreto-lei (n.o 1), ou denuncia do contrato pelo trabalhador com o "
+        "estatuto de vitima de violencia domestica (art. 9.o n.o 7). NAO tem direito "
+        "se: pediu a demissao sem justa causa e sem esse estatuto; recusou "
+        "injustificadamente continuar ao servico no termo do contrato quando isso lhe "
+        "foi proposto (art. 9.o n.o 3); ou nao pediu a renovacao de um contrato que "
+        "dela dependia (art. 9.o n.o 6). Se foi despedido por facto que lhe e "
+        "imputavel (art. 9.o n.o 2 al. a)), ou se o empregador o despediu sem cumprir "
+        "as formalidades do Codigo do Trabalho (art. 9.o n.o 2 al. b)), a presuncao "
+        "de desemprego involuntario so opera se fizer prova da propositura de accao "
+        "judicial contra o empregador. ASSUME tambem que reside em Portugal (art. 8.o "
+        "n.o 1) e, se for cidadao estrangeiro, que tem titulo valido de residencia, o "
+        "recibo do pedido de renovacao ou outro dos titulos do art. 8.o n.o 2.")
 
     # O art. 28.o n.o 4 define uma janela precisa. Um utilizador que some "os
     # ultimos 12 meses de vencimento", incluindo uma compensacao por cessacao,
@@ -513,17 +695,24 @@ def analisar(caso, const=None):
     dur_36_5 = ("O art. 36.o n.o 5 deduz ao periodo de concessao os dias decorridos entre "
                 "o termo do prazo e a apresentacao do requerimento ou das provas, nas "
                 "situacoes do art. 72.o n.o 2, que este motor nao modela.")
+    # Sem os anos de carreira falta o acrescimo do n.o 2: a duracao nao e um maximo.
+    if sem_anos:
+        rotulo_dur = (
+            "A duracao acima pode ser MAIOR: NAO declarou os anos com registo de "
+            "remuneracoes nos ultimos 20. Se forem cinco ou mais, o art. 37.o n.o 2 "
+            "acrescenta dias - declare-os (--anos-carreira-20). Tambem pode ser MENOR. ")
+    else:
+        rotulo_dur = "A duracao acima e igualmente um limite superior. "
     if c["regra"] == "desconhecido":
         out["a_duracao_tambem_pode_ser_menor"] = (
-            "A duracao acima e igualmente um limite superior. NAO declarou se ja recebeu "
-            "prestacoes de desemprego antes. Se recebeu, o art. 37.o n.o 3 so conta os "
-            "periodos de registo POSTERIORES ao termo dessa concessao, e o periodo real "
-            "pode ser MENOR - declare-o (--beneficio-anterior) para o motor o aplicar. "
+            rotulo_dur + "NAO declarou se ja recebeu prestacoes de desemprego antes. "
+            "Se recebeu, o art. 37.o n.o 3 so conta os periodos de registo POSTERIORES ao "
+            "termo dessa concessao, e o periodo real pode ser MENOR - declare-o (--beneficio-anterior) para o motor o aplicar. "
             + dur_36_5)
     elif c["regra"] == "sem_anterior":
         out["a_duracao_tambem_pode_ser_menor"] = (
-            "A duracao acima e igualmente um limite superior. Declarou que nunca recebeu "
-            "prestacoes de desemprego, pelo que o art. 37.o n.o 3 nao encurta a contagem. "
+            rotulo_dur + "Declarou que nunca recebeu prestacoes de desemprego, pelo que o "
+            "art. 37.o n.o 3 nao encurta a contagem. "
             + dur_36_5 + " E os meses e anos sao os que declarou: os reais estao na "
             "Seguranca Social Direta.")
     else:
@@ -598,6 +787,7 @@ def _render(out):
     L.append("O QUE ISTO SIGNIFICA")
     L.append("  " + out["o_que_isto_significa"])
     for k in ("esta_estimativa_assume", "este_valor_e_um_limite_superior",
+              "majoracao_art_28_A",
               "a_duracao_tambem_pode_ser_menor", "o_que_conta_para_R",
               "prazos_a_nao_perder", "indicativo_condicao_de_recursos"):
         if k in out:
@@ -613,10 +803,17 @@ def _render(out):
 def main(argv=None):
     p = argparse.ArgumentParser(
         description="aoquetenhodireito - estimativa de subsidio de desemprego (Portugal)")
-    p.add_argument("--caso", help="ficheiro JSON com o caso. E a UNICA forma de "
-                                  "declarar factos de recusa (ver --recusas); as "
-                                  "opcoes soltas abaixo assumem sempre desemprego "
-                                  "involuntario nos termos do art. 9.o")
+    p.add_argument("--caso", help="ficheiro JSON com o caso completo. NAO pode ser "
+                                  "combinado com as opcoes soltas abaixo. Sem --facto, "
+                                  "estas assumem desemprego involuntario nos termos do "
+                                  "art. 9.o")
+    p.add_argument("--facto", action="append", choices=sorted(RECUSAS_POR_CHAVE),
+                   metavar="CHAVE",
+                   help="declara um facto de recusa (repetivel; a lista esta em "
+                        "--recusas). Ex.: --facto trabalhador_independente")
+    p.add_argument("--data-desemprego", metavar="AAAA-MM-DD",
+                   help="data do desemprego. Opcional: serve para avisar quando o IAS e "
+                        "a RMMG deste programa sao de outro ano")
     p.add_argument("--idade", type=int, help="idade a data do desemprego")
     p.add_argument("--dias-trabalho-24m", type=int,
                    help="dias de trabalho por conta de outrem com registo de "
@@ -631,11 +828,12 @@ def main(argv=None):
                         "12 MESES CIVIS que precedem o 2.o MES ANTERIOR ao do "
                         "desemprego. Inclui ferias e Natal desse periodo (n.o 5); NAO "
                         "inclui compensacoes por cessacao do contrato")
-    p.add_argument("--anos-carreira-20", type=int, default=0,
+    p.add_argument("--anos-carreira-20", type=int, default=None,
                    help="anos com registo de remuneracoes NOS ULTIMOS 20 ANOS "
                         "(art. 37.o n.o 2). Valores acima de 20 sao truncados a 20: "
                         "o acrescimo maximo sao 4 quinquenios, mesmo com 40 anos de "
-                        "carreira")
+                        "carreira. Omitido = sem acrescimo, salvo com "
+                        "--beneficio-anterior sim, em que contam os --anos-apos-anterior")
     p.add_argument("--atinge-rmmg", action="store_true",
                    help="as remuneracoes mensais que serviram de base atingem a RMMG "
                         "(art. 29.o n.o 5: eleva o piso a 1,15 x IAS)")
@@ -690,18 +888,34 @@ def main(argv=None):
         return 0
 
     if args.caso:
-        with open(args.caso, encoding="utf-8") as fh:
-            caso = json.load(fh)
+        # `is not False` e nao a verdade do valor: --idade 0 tambem foi dado.
+        soltas = ["--" + nome.replace("_", "-") for nome, v in sorted(vars(args).items())
+                  if nome not in ("caso", "json") and v is not None and v is not False]
+        if soltas:
+            p.error("--caso nao pode ser combinado com %s: altere o ficheiro, ou use so as "
+                    "opcoes soltas." % ", ".join(soltas))
+        try:
+            # utf-8-sig: o PowerShell do Windows grava UTF-8 com BOM.
+            with open(args.caso, encoding="utf-8-sig") as fh:
+                caso = json.load(fh)
+        except OSError as e:
+            p.error("nao foi possivel ler o ficheiro do caso %r: %s"
+                    % (args.caso, e.strerror or e))
+        except ValueError as e:
+            p.error("o ficheiro do caso %r nao e JSON valido: %s" % (args.caso, e))
     elif None not in (args.idade, args.dias_trabalho_24m, args.meses_com_registo,
                       args.remuneracao_total_12m):
         caso = {"idade": args.idade,
                 "dias_trabalho_24m": args.dias_trabalho_24m,
                 "meses_com_registo": args.meses_com_registo,
                 "remuneracao_total_12m": args.remuneracao_total_12m,
-                "anos_carreira_ultimos_20": args.anos_carreira_20,
                 "remuneracoes_atingem_rmmg": True if args.atinge_rmmg else None}
+        if args.facto:
+            caso["factos"] = {chave: True for chave in args.facto}
         sn = {"sim": True, "nao": False, None: None}
-        for chave, v in (("beneficio_anterior", sn[args.beneficio_anterior]),
+        for chave, v in (("anos_carreira_ultimos_20", args.anos_carreira_20),
+                         ("data_desemprego", args.data_desemprego),
+                         ("beneficio_anterior", sn[args.beneficio_anterior]),
                          ("meses_com_registo_apos_anterior", args.meses_apos_anterior),
                          ("anos_carreira_apos_anterior", args.anos_apos_anterior),
                          ("retomou_nos_primeiros_6_meses", sn[args.retomou_6_meses]),

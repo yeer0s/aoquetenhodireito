@@ -216,7 +216,7 @@ def m_ignora_37_3():
     """
     def t(orig, meses, anos, caso):
         c = orig(meses, anos, caso)
-        c["meses"], c["anos"] = meses, anos
+        c["meses"], c["anos"] = meses, anos or 0
         return c
     return _patch_contagem(t)
 
@@ -256,7 +256,80 @@ def m_anterior_sem_contagem_usa_bruto():
     return _patch_contagem(t)
 
 
+def _m_aviso_vazio(chave):
+    """Fabrica: o aviso continua na saida, mas VAZIO. Um check que so olhe para a
+    presenca da chave nao da por nada."""
+    def aplicar():
+        def t(out):
+            if chave in out:
+                out[chave] = ""
+            return out
+        return _patch_analisar(t)
+    return aplicar
+
+
+def m_sem_citacao_do_art_36():
+    """Tira a citação do art. 36.º n.º 1 do aviso do requerimento: uma asserção por
+    `"36"` deixá-lo-ia vivo, por causa dos `360` dias do prazo de garantia."""
+    def t(out):
+        if "prazos_a_nao_perder" in out:
+            out["prazos_a_nao_perder"] = out["prazos_a_nao_perder"].replace(
+                "O art. 36.o n.o 1 diz", "A lei diz")
+        return out
+    return _patch_analisar(t)
+
+
+def m_rmmg_de_outro_ano():
+    """A RMMG fica com o ano anterior sob um `ano_vigente` actual."""
+    orig = desemprego.carregar_constantes
+
+    def patched(*a, **k):
+        c = orig(*a, **k)
+        c["RMMG"]["ano"] = c["RMMG"]["ano"] - 1
+        return c
+    desemprego.carregar_constantes = patched
+    return lambda: setattr(desemprego, "carregar_constantes", orig)
+
+
+def m_chave_de_topo_ignorada():
+    """Volta a ignorar chaves de topo desconhecidas: `facto` em vez de `factos`."""
+    orig = desemprego.analisar
+
+    def patched(caso, *a, **k):
+        caso = {k2: v for k2, v in caso.items() if k2 in desemprego.CHAVES_CASO}
+        return orig(caso, *a, **k)
+    desemprego.analisar = patched
+    return lambda: setattr(desemprego, "analisar", orig)
+
+
+def m_sem_tecto_do_iliquido():
+    """Remove o tecto do art. 29.º n.º 3: o piso volta a poder exceder o salário ilíquido."""
+    orig = desemprego.montante_mensal
+
+    def patched(R, c, rmmg=None):
+        out = orig(R, c, rmmg)
+        piso = (1.15 if rmmg else 1.0) * c["IAS"]["valor"]
+        if out["montante_mensal"] < piso:
+            out["montante_mensal"] = round(piso, 2)
+        return out
+    desemprego.montante_mensal = patched
+    return lambda: setattr(desemprego, "montante_mensal", orig)
+
+
 MUTANTES = [
+    ("aviso-limite-superior-vazio", _m_aviso_vazio("este_valor_e_um_limite_superior"),
+     "valor-sempre-rotulado-como-limite-superior"),
+    ("aviso-requerimento-vazio", _m_aviso_vazio("prazos_a_nao_perder"),
+     "avisa-que-conta-desde-o-requerimento"),
+    ("caveat-da-duracao-vazio", _m_aviso_vazio("a_duracao_tambem_pode_ser_menor"),
+     "duracao-tambem-rotulada-como-limite-superior"),
+    ("janela-de-R-vazia", _m_aviso_vazio("o_que_conta_para_R"), "explica-a-janela-de-R"),
+    ("sem-aviso-28-A", _m_aviso_vazio("majoracao_art_28_A"),
+     "valor-sempre-rotulado-como-limite-superior"),
+    ("sem-citacao-do-art-36", m_sem_citacao_do_art_36, "golden-cita-o-que-tem-de-citar"),
+    ("rmmg-de-outro-ano", m_rmmg_de_outro_ano, "constantes-do-ano-corrente"),
+    ("chave-de-topo-ignorada", m_chave_de_topo_ignorada, "facto-desconhecido-rebenta"),
+    ("sem-tecto-do-iliquido", m_sem_tecto_do_iliquido, "golden-montante"),
     ("ignora-37-3", m_ignora_37_3, "art-37-3-encurta-quando-deve"),
     ("37-4-sem-tecto-do-declarado", m_37_4_sem_tecto_do_declarado,
      "art-37-3-nunca-alonga-a-duracao"),

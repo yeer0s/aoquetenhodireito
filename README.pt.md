@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg" alt="MIT">
   <img src="https://img.shields.io/badge/depend%C3%AAncias-0-brightgreen.svg" alt="zero dependências">
   <img src="https://img.shields.io/badge/rede-nenhuma-brightgreen.svg" alt="sem rede">
-  <img src="https://img.shields.io/badge/verifica%C3%A7%C3%B5es-38-brightgreen.svg" alt="38 verificações">
+  <img src="https://img.shields.io/badge/verifica%C3%A7%C3%B5es-40-brightgreen.svg" alt="40 verificações">
 </p>
 
 <p align="center">
@@ -47,21 +47,73 @@ python scripts/desemprego.py --tabela    # a tabela do art. 37.º, tal como est�
 python scripts/desemprego.py --recusas   # o que recusa calcular, e ao abrigo de quê
 ```
 
-Sem instalação. Sem dependências. Python 3.8+.
+Sem instalação. Sem dependências. O CI corre Python 3.10–3.13; versões mais
+antigas não são testadas.
+
+No Windows PowerShell, o mesmo comando numa só linha:
+
+```powershell
+git clone https://github.com/yeer0s/aoquetenhodireito.git; cd aoquetenhodireito
+python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-registo 24 --remuneracao-total-12m 16800 --anos-carreira-20 12 --atinge-rmmg
+```
+
+### O que é cada valor
+
+| Opção | O que indicar |
+|---|---|
+| `--idade` | a sua idade à data do desemprego |
+| `--dias-trabalho-24m` | **dias** de trabalho por conta de outrem com registo de remunerações nos 24 meses anteriores (o art. 22.º n.º 1 exige 360) |
+| `--meses-com-registo` | **meses** com registo de remunerações antes do desemprego (art. 37.º n.º 1) — uma grandeza diferente dos dias acima |
+| `--remuneracao-total-12m` | R: total das remunerações registadas nos primeiros 12 meses civis que precedem o 2.º mês anterior ao do desemprego (art. 28.º n.º 4). Contam os subsídios de férias e de Natal devidos nesse período; compensações por cessação não |
+| `--anos-carreira-20` | anos com registo de remunerações nos últimos 20 anos (art. 37.º n.º 2). Opcional, mas sem ela a duração pode ser maior do que a mostrada |
+| `--atinge-rmmg` | junte-a se as remunerações mensais por trás de R atingiam o salário mínimo (art. 29.º n.º 5) |
+| `--beneficio-anterior sim/nao` | se já recebeu prestações de desemprego (art. 37.º n.º 3); `sim` exige `--meses-apos-anterior` e `--anos-apos-anterior` |
+| `--facto CHAVE` | declara um facto de recusa; `--recusas` lista as chaves |
+| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano |
+| `--caso FICHEIRO.json` | o caso inteiro em JSON, em vez das opções (não se pode misturar com elas) |
+
+Os seus números reais estão na Segurança Social Direta. A lista completa está em
+`python scripts/desemprego.py --help`. Uma entrada impossível (remuneração
+negativa, ou zero quando há montante a calcular, uma contagem negativa, uma chave
+mal escrita) dá erro, nunca um número.
+
+### Usar como skill
+
+O `SKILL.md` na raiz do repositório é o ficheiro da skill. No Claude Code, copie
+ou clone esta pasta para `~/.claude/skills/aoquetenhodireito/` (o `SKILL.md`, o
+`scripts/` e o `assets/` têm de ficar juntos); o assistente corre o
+`scripts/desemprego.py` localmente. Nada é instalado e nada sai da máquina.
 
 ## O número que esta ferramenta NÃO consegue calcular — dito à cabeça
 
-O art. 29.º n.os 2 e 3 limita o subsídio a **75 %, e nunca mais**, do valor
-**líquido** da remuneração de referência. O n.º 4 define líquido como o ilíquido
-menos a taxa contributiva **e a retenção de IRS**.
+O art. 29.º n.º 2 limita o subsídio a **75 %** do valor **líquido** da remuneração
+de referência — limite que só cede perante o mínimo de 1 × IAS (parte final do
+n.º 1) — e o n.º 3 proíbe, **em qualquer caso**, que o subsídio exceda esse valor
+líquido. O n.º 4 define líquido como o ilíquido menos a taxa contributiva **e a
+retenção de IRS**.
 
 A sua retenção depende do escalão, do estado civil, dos dependentes e da região.
-Um programa offline que não pergunta a situação fiscal **não pode** aplicar esse
-tecto sem inventar um número.
+Um programa offline que não pergunta a situação fiscal **não pode** aplicar esses
+tectos sem inventar um número. Aplica só o n.º 3 sobre o **ilíquido** (R/12), que
+nunca é inferior ao líquido.
 
-Por isso o valor é um **limite superior**. O real pode ser **menor**. Nunca maior.
-Está em todas as saídas com direito — e há uma verificação que falha se alguma o
-omitir.
+Por isso o valor é um **limite superior** do que os arts. 28.º e 29.º dão com os
+factos declarados. O real pode ser **menor**. Pode ser **maior** em dois casos, e
+a saída diz ambos:
+
+- **Art. 28.º-A — majoração de 10 %.** Quando, no mesmo agregado familiar, ambos
+  os cônjuges ou pessoas em união de facto, ou o parente único no agregado
+  monoparental, têm filhos ou equiparados a cargo e são titulares de subsídio de
+  desemprego ou de um subsídio por cessação de atividade (n.º 1); ou quando o
+  casal tem filhos ou equiparados a cargo e o outro está desempregado sem subsídio
+  e inscrito no serviço público de emprego (n.os 2 e 3). **Tem de ser requerida,
+  com prova.** O motor **não a calcula**: a lei não diz como se combina com os
+  limites do art. 29.º.
+- **Art. 29.º n.º 5 sem resposta.** Sem `--atinge-rmmg` o piso de 1,15 × IAS não é
+  aplicado. Quando esse piso pode elevar o valor, a saída diz para quanto
+  (por exemplo 598,00 € → 617,70 €).
+
+Há uma verificação que falha se alguma saída com direito o omitir.
 
 Uma ferramenta que lhe desse 910 € com ar de certeza quando a verdade eram 700 €
 faria mais estragos do que uma que lhe entornasse os dados, porque já tinha
@@ -72,10 +124,10 @@ assinado o contrato de arrendamento.
 No [`porreceber`](https://github.com/yeer0s/porreceber) o erro perigoso é declarar
 morta uma dívida viva. **Aqui é sobrestimar um apoio.**
 
-Perante dúvida, este motor devolve o valor **mais baixo** e a duração **mais
-curta** que a lei consinta. E não é uma afirmação de README: há uma verificação que
-testa **comportamento** — mais salário nunca pode dar menos subsídio, mais carreira
-nunca pode dar menos dias.
+Na **duração**, onde o texto da lei deixa uma leitura em aberto, este motor escolhe
+a que dá menos dias e di-lo na saída. O **montante** é um limite superior, com as
+duas excepções acima. E há uma verificação que testa **comportamento** — mais
+salário nunca pode dar menos subsídio, mais carreira nunca pode dar menos dias.
 
 ## Não é um beco sem saída
 
@@ -107,9 +159,16 @@ falha se deixar de avisar.
 | não reside em Portugal | a titularidade exige residência em território nacional | 8.º n.º 1 |
 | ex-pensionista de invalidez | montantes e data de início próprios | 8.º n.º 3 |
 | subsídio parcial | regime autónomo de cálculo | 33.º |
-| saída voluntária sem justa causa | sem desemprego involuntário não há direito — **mas a resolução com justa causa É involuntária** | 9.º n.º 6 |
+| saída voluntária sem justa causa | sem desemprego involuntário não há direito — **mas a resolução com justa causa É involuntária, e também a denúncia pelo trabalhador com o estatuto de vítima de violência doméstica (art. 9.º n.º 7)** | 9.º n.º 6 |
 | despedimento imputável sem acção judicial | a presunção só opera com prova da acção | 9.º n.º 2 |
 | subsídio **social** (condição de recursos) | a escala de equivalência do DL 70/2010 não está capturada | 24.º n.º 2 |
+
+Um facto declara-se com `--facto CHAVE` (`--recusas` lista as chaves) ou em
+`factos` no JSON de `--caso`.
+
+**Cidadãos estrangeiros:** residir em Portugal não chega. O art. 8.º n.º 2 exige
+ainda título válido de residência, o recibo do pedido de renovação ou outro dos
+títulos que enumera. O motor assume que o tem; não pergunta.
 
 Uma ferramenta que responde a tudo está a mentir sobre alguma coisa.
 
@@ -123,7 +182,7 @@ python scripts/oracle.py --mutation-test   # repõe a majoração morta de 2012/
 python scripts/oracle.py --blind-spots     # o que este motor NÃO cobre
 python scripts/sweep.py --self-test        # prova que o gate sabe falhar e voltar a passar
 python scripts/mutants.py                  # mutantes contra os invariantes de produto
-python scripts/sweep.py                    # 38 verificações
+python scripts/sweep.py                    # 40 verificações
 python scripts/offline_audit.py            # prova estática: sem caminho de importação para a rede
 ```
 
@@ -138,9 +197,12 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   66-B/2012 e 83-C/2013 aparecem como *Notas* ao art. 28.º na versão consolidada do
   DR e são fáceis de confundir com direito vigente. Repô-las inflacionaria tudo em
   10 % — é esse o mutante do `--mutation-test`.
-- **Invariantes de produto**: rotular sempre o valor como limite superior — **e a
-  duração também**; nunca prometer um montante; declarar sempre que a estimativa
-  assume desemprego involuntário nos termos do art. 9.º; explicar sempre a janela
+- **Invariantes de produto**: rotular sempre o valor como limite superior, com as
+  condições de que isso depende (art. 28.º-A, RMMG por confirmar); dizer sempre
+  que a duração pode ser **menor** — e, com uma prestação anterior declarada, que
+  pode ser **maior** pelo art. 37.º n.º 5, que não é modelado; sem os
+  anos de carreira, dizer que pode ser **maior** em vez de lhe chamar limite
+  superior; nunca prometer um montante; declarar sempre que a estimativa assume desemprego involuntário nos termos do art. 9.º; explicar sempre a janela
   de R do art. 28.º n.º 4; encaminhar sempre para o subsídio social quem falha o
   prazo; avisar sempre que o art. 36.º n.º 1 conta desde o **requerimento**;
   declarar uma prestação anterior **nunca alonga** a duração, e encurta-a quando o
@@ -165,6 +227,7 @@ reais. Ver [`SECURITY.md`](SECURITY.md).
   não uma compilação privada.
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.
+- **Art. 28.º-A** (aditado pelo DL n.º 119/2021) — **citado, não capturado**.
 
 A versão consolidada não é um detalhe: este diploma foi alterado mais de uma dezena
 de vezes, e os prazos de garantia, os montantes e os períodos de concessão foram
