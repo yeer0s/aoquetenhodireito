@@ -325,6 +325,38 @@ def correr(hoje=None):
                   "remuneracao_total_12m": 11040}, **extra), const)["o_que_isto_significa"]
         if frase not in t or (sem_decl in t) == ("dias de acrescimo" in t):
             rotulo_errado.append("frase do acrescimo com %s" % sorted(extra.items()))
+    #      O mesmo no bloco DURACAO e no JSON: nulo e "nao calculado", 0 e um zero contado.
+    #      E no resumo do n.o 4 sem o total de anos: um acrescimo positivo fica, um zero nao
+    #      e dito como se fosse o resultado. O total de dias nunca muda.
+    hist = {"beneficio_anterior": True, "meses_com_registo_apos_anterior": 24}
+    n4 = dict(hist, retomou_nos_primeiros_6_meses=True, meses_considerados_no_anterior=30,
+              anos_considerados_no_anterior=10)
+    zero_n4 = "os anos do n.o 4 nao foram somados"
+    for extra, acr, quinq, bloco, resumo in (
+            ({}, None, None, "acrescimo: NAO CALCULADO", sem_decl),
+            ({"beneficio_anterior": False}, None, None, "acrescimo: NAO CALCULADO", sem_decl),
+            ({"anos_carreira_ultimos_20": 0}, 0, 0, "acrescimo:   0 dias", "mais 0 dias"),
+            (dict(hist, anos_carreira_apos_anterior=4), 0, 0, "acrescimo:   0 dias",
+             "mais 0 dias"),
+            (dict(n4, anos_carreira_apos_anterior=4), 0, 0, "acrescimo:   0 dias", zero_n4),
+            (dict(n4, anos_carreira_apos_anterior=10), 90, 2, "acrescimo:  90 dias",
+             "mais 90 dias"),
+            (dict(n4, anos_carreira_apos_anterior=4, anos_carreira_ultimos_20=4), 0, 0,
+             "acrescimo:   0 dias", "mais 0 dias")):
+        out = desemprego.analisar(
+            dict({"idade": 45, "dias_trabalho_24m": 720, "meses_com_registo": 240,
+                  "remuneracao_total_12m": 11040}, **extra), const)
+        d, t = out["duracao"], out["o_que_isto_significa"]
+        certo = (d["acrescimo_dias"] == acr and d["quinquenios_contados"] == quinq
+                 and d["dias_total"] == 540 + (acr or 0)
+                 and bloco in desemprego._render(out) and resumo in t
+                 and ("mais 0 dias" in t) == (resumo == "mais 0 dias"))
+        if resumo == zero_n4:
+            certo = certo and "pode ser MAIOR" in t and any(
+                "o acrescimo real pode ser MAIOR" in a for a in out["avisos"])
+        if not certo:
+            rotulo_errado.append("bloco, JSON ou resumo do acrescimo com %s"
+                                 % sorted(extra.items()))
     check("duracao-tambem-rotulada-como-limite-superior",
           not sem_cav_dur and not rotulo_errado,
           "casos: %s; rotulo errado: %s" % (sem_cav_dur, rotulo_errado))

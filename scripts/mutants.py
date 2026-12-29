@@ -201,6 +201,26 @@ def m_sem_caveat_da_duracao():
     return _patch_analisar(t)
 
 
+def m_acrescimo_omitido_volta_a_zero():
+    """Volta a mostrar 0 dias de acréscimo quando os anos de carreira não foram declarados."""
+    def t(out):
+        d = out.get("duracao", {})
+        if d and d["acrescimo_dias"] is None:
+            d["acrescimo_dias"] = d["quinquenios_contados"] = 0
+        return out
+    return _patch_analisar(t)
+
+
+def m_n4_sem_total_volta_a_zero():
+    """O resumo do n.º 4 sem o total de anos volta a dizer «mais 0 dias»."""
+    def t(out):
+        if "os anos do n.o 4 nao foram somados" in out["o_que_isto_significa"]:
+            out["o_que_isto_significa"] = (
+                "mais 0 dias de acrescimo pelo n.o 2 (0 quinquenios de carreira)")
+        return out
+    return _patch_analisar(t)
+
+
 def m_sem_janela_de_R():
     """Deixa de explicar a janela de R do art. 28.º n.º 4."""
     def t(out):
@@ -350,6 +370,10 @@ MUTANTES = [
     ("sem-assuncao-involuntariedade", m_sem_assuncao_involuntariedade,
      "declara-a-assuncao-de-involuntariedade"),
     ("sem-caveat-da-duracao", m_sem_caveat_da_duracao,
+     "duracao-tambem-rotulada-como-limite-superior"),
+    ("acrescimo-omitido-volta-a-zero", m_acrescimo_omitido_volta_a_zero,
+     "duracao-tambem-rotulada-como-limite-superior"),
+    ("n4-sem-total-volta-a-zero", m_n4_sem_total_volta_a_zero,
      "duracao-tambem-rotulada-como-limite-superior"),
     ("sem-janela-de-R", m_sem_janela_de_R, "explica-a-janela-de-R"),
     ("sem-rotulo-limite-superior", m_sem_rotulo_limite_superior,

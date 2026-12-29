@@ -178,7 +178,8 @@ python scripts/offline_audit.py            # prova estática: sem caminho de imp
   confirmar); diz-se sempre que a duração pode ser **menor** — e, com uma
   prestação anterior declarada, que pode ser **maior** pelo art. 37.º n.º 5, que
   não é modelado; sem os anos de carreira, diz-se que pode ser **maior** em vez de
-  lhe chamar limite superior; nunca se promete um valor; declara-se sempre que a estimativa
+  lhe chamar limite superior, e o acréscimo aparece como **não calculado** (`null` no
+  JSON), nunca como 0 dias; nunca se promete um valor; declara-se sempre que a estimativa
   **assume desemprego involuntário** nos termos do art. 9.º; explica-se sempre a janela de R do art. 28.º n.º 4; falhar o prazo
   encaminha para o subsídio social; avisa-se sempre que o art. 36.º n.º 1 conta
   desde o **requerimento**, não desde o desemprego; declarar uma prestação

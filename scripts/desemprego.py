@@ -633,12 +633,17 @@ def analisar(caso, const=None, hoje=None):
     base, acresc, alinea, quinq, alm = (d["dias_base"], d["acrescimo_dias"], d["alinea"],
                                         d["quinquenios_contados"], d["alinea_acrescimo"])
     avisos.extend(c["avisos"])
+    # Sem os anos de carreira falta o acrescimo do n.o 2: nao se diz "0 dias" do que nao
+    # foi declarado. Com prestacao anterior contam os anos posteriores, sempre declarados.
+    sem_anos = (caso.get("anos_carreira_ultimos_20") is None
+                and c["regra"] not in ("n3", "n3+n4"))
     out["duracao"] = {
         "dias_base": base,
         "artigo_base": "37.o n.o 1 al. %s" % alinea,
-        "acrescimo_dias": acresc,
+        # None (null no JSON) = nao calculado; 0 = calculado e igual a zero.
+        "acrescimo_dias": None if sem_anos else acresc,
         "artigo_acrescimo": "37.o n.o 2 al. %s" % alm,
-        "quinquenios_contados": quinq,
+        "quinquenios_contados": None if sem_anos else quinq,
         "dias_total": base + acresc,
         "meses_aproximados": round((base + acresc) / 30.0, 1),
         "regra_art_37_3": c["regra"],
@@ -647,12 +652,15 @@ def analisar(caso, const=None, hoje=None):
         "passos": c["passos"],
     }
 
-    # Sem os anos de carreira falta o acrescimo do n.o 2: nao se diz "0 dias" do que nao
-    # foi declarado. Com prestacao anterior contam os anos posteriores, sempre declarados.
-    sem_anos = (caso.get("anos_carreira_ultimos_20") is None
-                and c["regra"] not in ("n3", "n3+n4"))
     if sem_anos:
         frase_acresc = "sem acrescimo: anos de carreira nao declarados; pode ser MAIOR"
+    elif (caso.get("anos_carreira_ultimos_20") is None and c["regra"] == "n3+n4"
+          and acresc == 0):
+        # O n.o 4 manda somar os anos da prestacao anterior e, sem o total, nao foram
+        # somados: o zero so diz respeito aos anos posteriores.
+        frase_acresc = ("sem acrescimo pelos anos posteriores a prestacao anterior (menos "
+                        "de cinco); os anos do n.o 4 nao foram somados porque nao declarou "
+                        "o total dos ultimos 20; pode ser MAIOR")
     else:
         frase_acresc = ("mais %d dias de acrescimo pelo n.o 2 (%d quinquenios de carreira)"
                         % (acresc, quinq))
@@ -824,8 +832,12 @@ def _render(out):
         for s in d.get("passos", []):
             L.append("  . " + s)
         L.append("  . base:      %3d dias  (art. %s)" % (d["dias_base"], d["artigo_base"]))
-        L.append("  . acrescimo: %3d dias  (art. %s, %d quinquenios)"
-                 % (d["acrescimo_dias"], d["artigo_acrescimo"], d["quinquenios_contados"]))
+        if d["acrescimo_dias"] is None:
+            L.append("  . acrescimo: NAO CALCULADO  (art. %s: anos de carreira nao "
+                     "declarados, --anos-carreira-20)" % d["artigo_acrescimo"])
+        else:
+            L.append("  . acrescimo: %3d dias  (art. %s, %d quinquenios)"
+                     % (d["acrescimo_dias"], d["artigo_acrescimo"], d["quinquenios_contados"]))
         L.append("  => %d dias  (~%.1f meses)" % (d["dias_total"], d["meses_aproximados"]))
         L.append("")
     if out.get("avisos"):
