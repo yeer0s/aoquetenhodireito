@@ -164,7 +164,10 @@ BLIND_SPOTS = [
     "modelado. A duracao pode ser MENOR por essa razao.",
 
     "O subsidio social de desemprego (arts. 24.o, 30.o, 38.o) e porta de recusa: a "
-    "escala de equivalencia da condicao de recursos (DL n.o 70/2010) nao esta capturada.",
+    "escala de equivalencia da condicao de recursos (DL n.o 70/2010) nao esta capturada. "
+    "Para desemprego a partir de 31-12-2026 foi revogado pelo DL n.o 166/2026; a "
+    "majoracao por desemprego da PSU (art. 27.o desse decreto-lei) e indicada na saida, "
+    "nao calculada. Sem --data-desemprego a saida nao distingue os dois casos.",
 
     "As constantes (IAS, RMMG) mudam todos os anos. sweep.py falha quando o ano das "
     "constantes fica para tras do ano do sistema, mas isso deteta a passagem do ano - "

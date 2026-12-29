@@ -99,6 +99,14 @@ baixa-o para **120 dias** quando o desemprego vem da caducidade de um contrato a
 termo. Quem parar de ler no "não tem direito" perde uma prestação a que pode ter
 direito — e há uma verificação que falha se essa saída não encaminhar.
 
+**Isto só vale para desemprego anterior a 31 de dezembro de 2026.** O Decreto-Lei n.º
+166/2026 revoga o subsídio social com efeitos a essa data. Pergunte sempre a data e
+declare-a (`--data-desemprego AAAA-MM-DD`): a partir de 2026-12-31 a saída diz que ele
+foi revogado e aponta a majoração por desemprego da prestação social única (PSU, art.
+27.º desse decreto-lei), com as condições do artigo. O motor não calcula a PSU. Para um
+desemprego anterior com pedido feito ou ainda pendente depois dessa data, o texto não é
+claro: a saída di-lo, e só a Segurança Social responde.
+
 ## Já recebeu subsídio antes? Diga-o
 
 O art. 37.º n.º 3 manda contar, para a duração, só o registo de remunerações
@@ -193,6 +201,8 @@ determinado — ver `SECURITY.md`.
 - **DL n.º 220/2006, versão CONSOLIDADA** — arts. 8.º, 9.º, 22.º, 24.º, 28.º,
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, capturados verbatim em `assets/law/`.
   Fonte: **Diário da República** (`legislacao-consolidada/decreto-lei/2006-34533075`).
+- **DL n.º 166/2026, de 13 de agosto** — excertos dos arts. 27.º, 49.º, 61.º, 62.º e
+  63.º, na mesma pasta.
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.
 - **Art. 28.º-A** (aditado pelo DL n.º 119/2021) — **citado, não capturado**.
@@ -204,6 +214,15 @@ foram todos mexidos.
 ---
 
 ## Changelog
+
+### Depois da v1.2.0
+
+- **Fim do subsídio social (DL n.º 166/2026).** Com `--data-desemprego` a partir de
+  2026-12-31, a saída deixa de encaminhar para ele, diz que foi revogado e aponta a
+  majoração por desemprego da PSU. Antes dessa data, ou sem data, a saída é a mesma.
+- **Actualizar o IAS e a RMMG é mudar um ficheiro.** Os casos dourados correm contra as
+  constantes de 2026, fixas no corpus; `--self-test` prova-o com valores fictícios. O
+  IAS e a RMMG de 2027 não estavam publicados a 2026-12-29: as constantes são as de 2026.
 
 ### v1.2.0 — 2026-12-29
 

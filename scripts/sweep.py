@@ -47,12 +47,24 @@ def correr(hoje=None):
     const = desemprego.carregar_constantes()
     golden = json.loads(_ler("assets", "golden-cases.json"))
     lei = _ler("assets", "law", "dl-220-2006.md")
+    lei166 = _ler("assets", "law", "dl-166-2026.md")
     hoje = hoje or _dt.date.today()
+
+    # Os casos dourados foram derivados a mao com o IAS e a RMMG de um ano: correm
+    # contra esses valores, fixos no proprio ficheiro, e com um `hoje` desse ano. Assim
+    # actualizar assets/constantes.json nao obriga a refazer a aritmetica deles. A taxa
+    # do art. 28.o NAO e fixada: continua a vir do ficheiro vivo, e corrompe-la la
+    # continua a por os dourados a vermelho. So os checks golden-* usam isto; todos os
+    # outros leem `const`, o ficheiro vivo.
+    const_golden = dict(const, **golden["constantes_fixas"])
+    hoje_golden = _dt.date.fromisoformat(golden["hoje_fixo"])
 
     # ---- 1. o estatuto existe ---------------------------------------------
     precisos = ["8.º", "9.º", "22.º", "24.º", "28.º", "29.º", "30.º", "35.º",
                 "36.º", "37.º", "38.º"]
     faltam = [a for a in precisos if ("### Artigo %s" % a) not in lei]
+    faltam += ["DL 166/2026 " + a for a in ("27.º", "49.º", "61.º", "62.º", "63.º")
+               if ("### Artigo %s " % a) not in lei166]
     # Um artigo que uma porta de recusa cita tem de estar capturado OU declarado
     # como nao capturado no cabecalho da captura.
     linha = re.search(r"Artigos citados mas NÃO capturados \|([^|\n]+)\|", lei)
@@ -78,6 +90,13 @@ def correr(hoje=None):
         "37.º": "150 dias",
     }
     sem = [a for a, f in ancoras.items() if f not in lei]
+    # O mesmo para o que a saida diz da PSU e da revogacao do subsidio social.
+    sem += ["DL 166/2026: " + f for f in (
+        "diferença entre 80 % do IAS e o montante global da PSU",
+        "prazo de garantia de 120 dias de trabalho por conta de outrem",
+        "exclusivamente durante os primeiros seis meses de atribuição da PSU",
+        "os n.os 2, 3 e 4 do artigo 22.º, os artigos 24.º, 30.º e 31.º",
+        "produz efeitos a 31 de dezembro de 2026") if f not in lei166]
     check("lei-ancoras-verbatim-presentes", not sem, "sem ancora: %s" % sem)
 
     # ---- 2. constantes ------------------------------------------------------
@@ -121,7 +140,7 @@ def correr(hoje=None):
     # ---- 4. casos dourados --------------------------------------------------
     f_est, f_mont, f_dur, f_rec, f_txt = [], [], [], [], []
     for c in golden["cases"]:
-        out = desemprego.analisar(c["caso"], const)
+        out = desemprego.analisar(c["caso"], const_golden, hoje=hoje_golden)
         e = c["esperado"]
         if out["estado"] != e["estado"]:
             f_est.append("%s: %s != %s" % (c["id"], out["estado"], e["estado"]))
@@ -198,13 +217,29 @@ def correr(hoje=None):
     # (c) Falhar o prazo de garantia NAO pode ser um beco sem saida: o art. 22.o
     #     n.os 2 e 3 abre o subsidio social com 180 ou 120 dias. Quem parar de ler
     #     perde uma prestacao a que pode ter direito.
+    #     Para desemprego a partir de 31-12-2026 essa porta foi revogada (DL 166/2026):
+    #     a saida tem de apontar a PSU, e NAO pode apontar os prazos revogados. A data
+    #     esta escrita aqui, e nao lida do motor, para que muda-la la fique vermelho.
+    def _depois_do_fim(caso):
+        return (caso.get("data_desemprego") or "") >= "2026-12-31"
+
     becos = []
     for c in golden["cases"]:
         out = desemprego.analisar(c["caso"], const)
         if out["estado"] == "NAO_CUMPRE_PRAZO_DE_GARANTIA":
             t = out["o_que_isto_significa"]
-            if "180" not in t or "120" not in t:
+            if _depois_do_fim(c["caso"]):
+                if not all(s in t for s in ("REVOGADO", "MAJORACAO POR DESEMPREGO",
+                                            "PSU", "art. 27.o", "120 dias")) \
+                        or "180 dias" in t or "art. 24.o" in t:
+                    becos.append(c["id"])
+            elif "180" not in t or "120" not in t:
                 becos.append(c["id"])
+    #     Os dois lados da fronteira tem de existir no corpus: sem eles nada disto corre.
+    for depois in (False, True):
+        if not any(_depois_do_fim(c["caso"]) is depois and c["esperado"]["estado"]
+                   == "NAO_CUMPRE_PRAZO_DE_GARANTIA" for c in golden["cases"]):
+            becos.append("sem caso dourado com depois-do-fim=%s" % depois)
     check("falhar-o-prazo-encaminha-para-o-social", not becos, "casos: %s" % becos)
 
     # (c2) O DL 166/2026 revoga o art. 22.o n.os 2-4 e o art. 24.o com efeitos a
@@ -217,6 +252,20 @@ def correr(hoje=None):
             t = out["o_que_isto_significa"]
             if "166/2026" not in t or "31-12-2026" not in t:
                 sem_aviso.append(c["id"])
+    #      A fronteira e a data do desemprego, e so ela: a vespera da exactamente a saida
+    #      de um caso sem data, e o dia 31 ja nao.
+    for rotulo, caso in (
+            ("menos de 360 dias", {"idade": 35, "dias_trabalho_24m": 200,
+                                   "meses_com_registo": 8, "remuneracao_total_12m": 8000}),
+            ("condicao_de_recursos", {"factos": {"condicao_de_recursos": True}})):
+        sem_data, vespera, dia = [
+            desemprego.analisar(dict(caso, **extra), const_golden, hoje=hoje_golden)
+            for extra in ({}, {"data_desemprego": "2026-12-30"},
+                          {"data_desemprego": "2026-12-31"})]
+        if vespera != sem_data:
+            sem_aviso.append("%s: 2026-12-30 difere de um caso sem data" % rotulo)
+        if dia == sem_data:
+            sem_aviso.append("%s: 2026-12-31 igual a um caso sem data" % rotulo)
     check("falhar-o-prazo-avisa-o-fim-do-social", not sem_aviso,
           "casos: %s" % sem_aviso)
 
@@ -702,6 +751,44 @@ def self_test():
         print("SELF-TEST FALHOU: as constantes velhas nao acenderam o alarme")
         return 1
     print("o gate detectou a passagem do ano")
+
+    # Actualizar o IAS e a RMMG tem de ser uma mudanca de UM ficheiro: com outros valores
+    # em assets/constantes.json, coerentes entre si e do ano seguinte, todo o gate fica
+    # verde. Os valores sao o DOBRO dos actuais: ficticios de proposito, para ninguem os
+    # tomar pelos do ano que vem.
+    print("--- com constantes novas (ficticias) no ficheiro vivo ---")
+    orig_const = desemprego.carregar_constantes
+
+    def constantes_novas(*a, **k):
+        c = orig_const(*a, **k)
+        c["_meta"]["ano_vigente"] += 1
+        for chave in ("IAS", "RMMG"):
+            c[chave]["valor"] = round(2 * c[chave]["valor"], 2)
+            c[chave]["ano"] = c["_meta"]["ano_vigente"]
+        ias, rmmg = c["IAS"]["valor"], c["RMMG"]["valor"]
+        c["derivados"].update({
+            "tecto_mensal_2_5_IAS": round(2.5 * ias, 2),
+            "piso_mensal_1_IAS": ias,
+            "piso_majorado_1_15_IAS": round(1.15 * ias, 2),
+            "limiar_condicao_recursos_80pc_IAS": round(0.8 * ias, 2),
+            "majoracao_diaria_por_filho": round(0.10 * rmmg / 30.0, 2)})
+        return c
+    ano_novo = constantes_novas()["_meta"]["ano_vigente"]
+    desemprego.carregar_constantes = constantes_novas
+    try:
+        falhas3 = [n for n, ok, _ in correr(hoje=_dt.date(ano_novo, 1, 1)) if not ok]
+        falhas4 = [n for n, ok, _ in correr(hoje=_dt.date(ano_novo + 1, 1, 1)) if not ok]
+    finally:
+        desemprego.carregar_constantes = orig_const
+    if falhas3:
+        print("SELF-TEST FALHOU: mudar so o ficheiro de constantes acende: %s"
+              % ", ".join(falhas3))
+        return 1
+    if falhas4 != ["constantes-do-ano-corrente"]:
+        print("SELF-TEST FALHOU: um ano depois devia acender so o alarme do ano: %s"
+              % ", ".join(falhas4))
+        return 1
+    print("mudar o ficheiro de constantes chega, e o alarme do ano continua ligado")
 
     print("--- restaurado ---")
     if any(not ok for _, ok, _ in correr()):

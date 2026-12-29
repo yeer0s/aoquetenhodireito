@@ -82,7 +82,7 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | `--atinge-rmmg` | add it if the monthly pay behind R was at least the minimum wage (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | whether you received unemployment benefit before (art. 37.º n.º 3); `sim` needs `--meses-apos-anterior` and `--anos-apos-anterior` |
 | `--facto CHAVE` | declares a refusal fact; `--recusas` lists the keys |
-| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year |
+| `--data-desemprego AAAA-MM-DD` | optional; warns when this program's IAS and minimum wage are from another year, and from 2026-12-31 on says the social benefit was revoked |
 | `--caso FILE.json` | the whole case as JSON instead of options (it cannot be mixed with them) |
 
 Your real figures are in Segurança Social Direta. `python scripts/desemprego.py --help`
@@ -161,7 +161,10 @@ first six months of the PSU, and — where no unemployment benefit was granted
 before — only with 120 days of employed work in the 12 months before the
 unemployment. The qualifying periods, amounts and durations of the
 contribution-based benefit this tool computes are not changed. The output already
-warns about this, and a check fails if it stops.
+warns about this, and a check fails if it stops. **Declare the date**
+(`--data-desemprego`): from 2026-12-31 on, the output says the social benefit was
+revoked and points to the PSU uplift and its conditions instead. The tool does not
+compute the PSU.
 
 ## What it refuses to compute
 
@@ -240,6 +243,8 @@ controls. See [`SECURITY.md`](SECURITY.md).
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, captured verbatim in
   [`assets/law/`](assets/law/). Source: **Diário da República**, the official
   journal — not a private compilation.
+- **DL n.º 166/2026, 13 August** — excerpts of arts. 27.º, 49.º, 61.º, 62.º and 63.º,
+  same folder: the end of the social benefit and the PSU uplift.
 - **IAS 2026: €537.13** — Portaria n.º 480-A/2025/1, 30 December.
 - **RMMG 2026: €920.00** — Decreto-Lei n.º 139/2025, 29 December.
 - **Art. 28.º-A** (added by DL n.º 119/2021) is **cited, not captured**.

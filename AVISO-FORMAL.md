@@ -79,7 +79,9 @@ responsabilidade são o mesmo facto visto de dois lados.
   modelado (só pode alongar). O **art. 36.º n.º 5** (dias deduzidos por
   requerimento fora de prazo) também não — pode encurtar.
 - O **subsídio social de desemprego** é porta de recusa: a escala de equivalência
-  da condição de recursos (DL n.º 70/2010) não está capturada.
+  da condição de recursos (DL n.º 70/2010) não está capturada. O DL n.º 166/2026
+  revogou-o com efeitos a 31 de dezembro de 2026; a prestação social única (PSU) que a
+  saída indica para desemprego a partir dessa data também não é calculada.
 - O texto legal em `assets/law/` vem do **Diário da República** (versão
   consolidada), mas uma captura tem **data**. A lei muda.
 - O **IAS** e a **RMMG** mudam todos os anos. O gate falha quando ficam para trás
@@ -149,7 +151,9 @@ Art. 37.º n.os 3–4 (prior unemployment spells, returning to work in the first
 months) is applied **only if you declare** the prior benefit and the months and
 years you enter; undeclared, the duration may be **shorter** than calculated.
 N.º 5 is **not modelled** (it can only lengthen); nor is art. 36.º n.º 5 (days
-deducted for a late claim), which can shorten. The social unemployment benefit is a refusal gate. IAS and RMMG change
+deducted for a late claim), which can shorten. The social unemployment benefit is a refusal gate; DL 166/2026 revoked
+it with effect from 31 December 2026, and the PSU the output points to from that date is not
+computed either. IAS and RMMG change
 annually. No test case comes from a real Social Security decision.
 
 ### 5. No warranty

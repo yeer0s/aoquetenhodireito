@@ -85,6 +85,15 @@ def m_sem_aviso_do_fim_do_social():
     return _patch_analisar(t)
 
 
+def _m_fim_do_social_em(ano, mes, dia):
+    """Fábrica: move a data em que o DL 166/2026 revoga o subsídio social."""
+    def aplicar():
+        orig = desemprego.FIM_SUBSIDIO_SOCIAL
+        desemprego.FIM_SUBSIDIO_SOCIAL = orig.replace(year=ano, month=mes, day=dia)
+        return lambda: setattr(desemprego, "FIM_SUBSIDIO_SOCIAL", orig)
+    return aplicar
+
+
 def m_sem_aviso_do_requerimento():
     """Deixa de avisar que o art. 36.º n.º 1 conta desde o REQUERIMENTO."""
     def t(out):
@@ -348,6 +357,12 @@ MUTANTES = [
     ("promete-o-valor", m_promete_o_valor, "nunca-promete-um-valor"),
     ("beco-sem-saida", m_beco_sem_saida, "falhar-o-prazo-encaminha-para-o-social"),
     ("sem-aviso-do-fim-do-social", m_sem_aviso_do_fim_do_social,
+     "falhar-o-prazo-avisa-o-fim-do-social"),
+    ("social-revogado-ainda-oferecido", _m_fim_do_social_em(9999, 12, 31),
+     "falhar-o-prazo-encaminha-para-o-social"),
+    ("social-revogado-um-dia-antes", _m_fim_do_social_em(2026, 12, 30),
+     "falhar-o-prazo-avisa-o-fim-do-social"),
+    ("social-revogado-um-dia-depois", _m_fim_do_social_em(2027, 1, 1),
      "falhar-o-prazo-avisa-o-fim-do-social"),
     ("sem-aviso-do-requerimento", m_sem_aviso_do_requerimento,
      "avisa-que-conta-desde-o-requerimento"),

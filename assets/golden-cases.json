@@ -6,7 +6,14 @@
     "constantes": "IAS 537,13 (2026) · RMMG 920,00 (2026)",
     "derivacao": "Cada caso foi derivado A MAO a partir do texto legal capturado em assets/law/, e o valor esperado escrito ANTES de correr o motor. O motor tem de o alcancar.",
     "oraculo_de_flags": "`recusas_esperadas` e um conjunto EXACTO. Uma recusa a mais reprova tanto quanto uma a menos.",
-    "limite_conhecido": "Nenhum caso vem de uma decisao real da Seguranca Social."
+    "limite_conhecido": "Nenhum caso vem de uma decisao real da Seguranca Social.",
+    "constantes_fixas_porque": "`constantes_fixas` e `hoje_fixo` sao usados SO pelos checks golden-*, em vez do IAS, da RMMG e do ano de assets/constantes.json: a aritmetica destes casos foi feita com os valores de 2026. NAO os actualize quando sair o IAS de outro ano. A taxa do art. 28.o continua a vir do ficheiro vivo."
+  },
+  "hoje_fixo": "2026-12-29",
+  "constantes_fixas": {
+    "_meta": {"ano_vigente": 2026},
+    "IAS": {"valor": 537.13, "ano": 2026, "fonte": "Portaria n.o 480-A/2025/1, de 30 de dezembro"},
+    "RMMG": {"valor": 920.00, "ano": 2026, "fonte": "Decreto-Lei n.o 139/2025, de 29 de dezembro"}
   },
   "cases": [
 
@@ -406,6 +413,58 @@
     },
 
     {
+      "id": "sd-34-vespera-do-fim-do-social",
+      "porque_existe": "Desemprego a 30-12-2026, a vespera dos efeitos do DL 166/2026 (art. 63.o): o texto de sempre, que encaminha para o subsidio social e avisa que ele acaba.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 200, "meses_com_registo": 8,
+               "remuneracao_total_12m": 8000, "data_desemprego": "2026-12-30"},
+      "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
+      "recusas_esperadas": [],
+      "deve_conter": [],
+      "nao_pode_conter": ["REVOGADO", "CONSTANTES DE OUTRO ANO"],
+      "deve_conter_em": {"o_que_isto_significa": ["o art. 22.o n.o 2 preve um prazo de garantia de apenas 180 dias em 12 meses para o SUBSIDIO SOCIAL de desemprego", "120 dias quando o desemprego resulta de caducidade", "Va a Seguranca Social - pode ter direito a uma prestacao diferente.", "o subsidio social de desemprego acaba nessa data"]},
+      "derivacao_manual": "200 < 360. 2026-12-30 < 2026-12-31 -> os n.os 2 a 4 do art. 22.o ainda vigoram a data do desemprego."
+    },
+
+    {
+      "id": "sd-35-primeiro-dia-sem-social",
+      "porque_existe": "O par do anterior, um dia depois: os n.os 2 a 4 do art. 22.o e o art. 24.o estao revogados (DL 166/2026, art. 62.o al. j)). Apontar o subsidio social seria mandar a pessoa atras de uma prestacao que ja nao existe. A saida aponta a majoracao por desemprego da PSU (art. 27.o), com as condicoes do artigo.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 200, "meses_com_registo": 8,
+               "remuneracao_total_12m": 8000, "data_desemprego": "2026-12-31"},
+      "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
+      "recusas_esperadas": [],
+      "deve_conter": [],
+      "nao_pode_conter": ["180 dias", "art. 22.o n.o 2", "art. 24.o", "caducidade", "pode ter direito a uma prestacao diferente"],
+      "deve_conter_em": {"o_que_isto_significa": ["art. 22.o n.o 1", "foi REVOGADO pelo Decreto-Lei n.o 166/2026 (art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o)", "art. 27.o do Decreto-Lei n.o 166/2026", "regime geral de seguranca social", "desemprego involuntario", "por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos de concessao (n.o 1)", "se nao houve atribuicao previa de subsidio de desemprego, tem de ter cumprido 120 dias de trabalho por conta de outrem", "nos 12 meses imediatamente anteriores a data do desemprego (n.o 3)", "uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o montante global da PSU (n.o 1)", "igual ou superior a 80 % do IAS (n.o 2)", "primeiros seis meses de atribuicao da PSU (n.o 4)"]},
+      "derivacao_manual": "200 < 360. 2026-12-31 >= 2026-12-31 -> regime novo. Cada condicao exigida foi copiada do art. 27.o n.os 1 a 4 em assets/law/dl-166-2026.md."
+    },
+
+    {
+      "id": "sd-36-ano-seguinte-sem-social",
+      "porque_existe": "A fronteira e uma data fixa e nao o ano das constantes: em 2027, com constantes de 2026, a saida continua a dizer que o subsidio social foi revogado, e avisa a parte que as constantes sao de outro ano.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 359, "meses_com_registo": 12,
+               "remuneracao_total_12m": 12000, "data_desemprego": "2027-02-01"},
+      "esperado": {"estado": "NAO_CUMPRE_PRAZO_DE_GARANTIA"},
+      "recusas_esperadas": [],
+      "deve_conter": ["CONSTANTES DE OUTRO ANO"],
+      "nao_pode_conter": ["180 dias", "art. 24.o"],
+      "deve_conter_em": {"o_que_isto_significa": ["foi REVOGADO", "MAJORACAO POR DESEMPREGO"]},
+      "derivacao_manual": "359 < 360. 2027-02-01 >= 2026-12-31 -> regime novo."
+    },
+
+    {
+      "id": "sd-37-subsidio-de-desemprego-nao-muda",
+      "porque_existe": "O DL 166/2026 nao altera os arts. 28.o e 29.o, e a nova redaccao do art. 37.o n.os 1 e 2 mantem as alineas (`[...]`): quem cumpre os 360 dias recebe o mesmo que o sd-01.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
+               "remuneracao_total_12m": 16800, "anos_carreira_ultimos_20": 12,
+               "remuneracoes_atingem_rmmg": true, "data_desemprego": "2026-12-31"},
+      "esperado": {"estado": "TEM_DIREITO", "montante_mensal": 910.00, "dias_total": 480},
+      "recusas_esperadas": [],
+      "deve_conter": ["37.o n.o 1 al. b) iii)", "37.o n.o 2 al. a)"],
+      "nao_pode_conter": ["REVOGADO", "CONSTANTES DE OUTRO ANO"],
+      "derivacao_manual": "Igual ao sd-01: 910,00 ; 420 + 60 = 480."
+    },
+
+    {
       "id": "rec-01-trabalhador-independente",
       "porque_existe": "O DL 220/2006 cobre `trabalhadores por conta de outrem`. Aplicar estes numeros a um independente daria um resultado confiante e errado.",
       "caso": {"idade": 35, "dias_trabalho_24m": 720, "meses_com_registo": 24,
@@ -490,6 +549,32 @@
       "recusas_esperadas": [],
       "deve_conter": ["28.o-A"],
       "derivacao_manual": "Igual ao sd-01."
+    },
+
+    {
+      "id": "rec-08-social-na-vespera-do-fim",
+      "porque_existe": "Quem pergunta pelo subsidio social com desemprego a 30-12-2026 recebe a recusa de sempre: o art. 24.o ainda vigora a essa data.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 200, "meses_com_registo": 8,
+               "remuneracao_total_12m": 8000, "data_desemprego": "2026-12-30",
+               "factos": {"condicao_de_recursos": true}},
+      "esperado": {"estado": "RECUSA"},
+      "recusas_esperadas": ["condicao_de_recursos"],
+      "deve_conter": ["24.o n.o 2", "escala de equivalencia", "429.70"],
+      "nao_pode_conter": ["REVOGADO"],
+      "derivacao_manual": "Igual ao rec-03: 80% de 537,13 = 429,704 -> 429,70."
+    },
+
+    {
+      "id": "rec-09-social-revogado",
+      "porque_existe": "O par do anterior, a 31-12-2026: o art. 24.o esta revogado, logo a recusa nao pode invoca-lo nem mostrar o limiar dele. Diz que a prestacao acabou e aponta o art. 27.o do DL 166/2026.",
+      "caso": {"idade": 35, "dias_trabalho_24m": 200, "meses_com_registo": 8,
+               "remuneracao_total_12m": 8000, "data_desemprego": "2026-12-31",
+               "factos": {"condicao_de_recursos": true}},
+      "esperado": {"estado": "RECUSA"},
+      "recusas_esperadas": ["condicao_de_recursos"],
+      "deve_conter": ["foi REVOGADO pelo Decreto-Lei n.o 166/2026", "\"artigo\": \"62.o al. j) do Decreto-Lei n.o 166/2026\"", "art. 27.o do Decreto-Lei n.o 166/2026", "120 dias de trabalho por conta de outrem", "primeiros seis meses de atribuicao da PSU (n.o 4)"],
+      "nao_pode_conter": ["24.o", "429.70", "escala de equivalencia"],
+      "derivacao_manual": "2026-12-31 >= 2026-12-31 -> art. 62.o al. j) do DL 166/2026 revoga o art. 24.o do DL 220/2006."
     }
 
   ]

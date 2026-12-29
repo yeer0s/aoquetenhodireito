@@ -69,7 +69,7 @@ python scripts/desemprego.py --idade 35 --dias-trabalho-24m 720 --meses-com-regi
 | `--atinge-rmmg` | junte-a se as remunerações mensais por trás de R atingiam o salário mínimo (art. 29.º n.º 5) |
 | `--beneficio-anterior sim/nao` | se já recebeu prestações de desemprego (art. 37.º n.º 3); `sim` exige `--meses-apos-anterior` e `--anos-apos-anterior` |
 | `--facto CHAVE` | declara um facto de recusa; `--recusas` lista as chaves |
-| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano |
+| `--data-desemprego AAAA-MM-DD` | opcional; avisa quando o IAS e a RMMG do programa são de outro ano e, a partir de 2026-12-31, diz que o subsídio social foi revogado |
 | `--caso FICHEIRO.json` | o caso inteiro em JSON, em vez das opções (não se pode misturar com elas) |
 
 Os seus números reais estão na Segurança Social Direta. A lista completa está em
@@ -149,7 +149,9 @@ nos primeiros seis meses da PSU e — se não houve antes subsídio de desempreg
 só com 120 dias de trabalho por conta de outrem nos 12 meses anteriores ao
 desemprego. Os prazos de garantia, montantes e períodos do subsídio de desemprego
 que esta ferramenta calcula não mudam. A saída já avisa, e há uma verificação que
-falha se deixar de avisar.
+falha se deixar de avisar. **Declare a data** (`--data-desemprego`): a partir de
+2026-12-31 a saída diz que o subsídio social foi revogado e aponta antes a majoração da
+PSU, com as condições dela. A ferramenta não calcula a PSU.
 
 ## O que se recusa a calcular
 
@@ -225,6 +227,8 @@ reais. Ver [`SECURITY.md`](SECURITY.md).
   29.º, 30.º, 35.º, 36.º, 37.º, 38.º, capturados verbatim em
   [`assets/law/`](assets/law/). Fonte: **Diário da República**, a fonte oficial —
   não uma compilação privada.
+- **DL n.º 166/2026, de 13 de agosto** — excertos dos arts. 27.º, 49.º, 61.º, 62.º e
+  63.º, na mesma pasta: o fim do subsídio social e a majoração da PSU.
 - **IAS 2026: 537,13 €** — Portaria n.º 480-A/2025/1, de 30 de dezembro.
 - **RMMG 2026: 920,00 €** — Decreto-Lei n.º 139/2025, de 29 de dezembro.
 - **Art. 28.º-A** (aditado pelo DL n.º 119/2021) — **citado, não capturado**.

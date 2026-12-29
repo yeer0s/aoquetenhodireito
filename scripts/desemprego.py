@@ -431,6 +431,43 @@ RECUSAS = [
 RECUSAS_POR_CHAVE = {r[0]: r for r in RECUSAS}
 
 
+# ------------------------------------------- fim do subsidio social (DL 166/2026)
+#
+# O art. 62.o al. j) do DL 166/2026 revoga os n.os 2 a 4 do art. 22.o e os arts. 24.o,
+# 30.o, 31.o e 38.o do DL 220/2006; o art. 63.o fixa os efeitos a 31-12-2026 (ver
+# assets/law/dl-166-2026.md). E a data do DESEMPREGO declarada que decide, e so ela:
+# nada disto depende do ano das constantes nem do dia de hoje. Um caso anterior, ou
+# sem data, recebe o texto de sempre.
+FIM_SUBSIDIO_SOCIAL = _dt.date(2026, 12, 31)
+
+SOCIAL_REVOGADO = (
+    "O subsidio social de desemprego foi REVOGADO pelo Decreto-Lei n.o 166/2026 "
+    "(art. 62.o al. j)), com efeitos a 31-12-2026 (art. 63.o), e a data do desemprego "
+    "que declarou nao e anterior a esse dia. ")
+
+# Art. 27.o do DL 166/2026, n.os 1 a 4. As condicoes sao as do artigo, sem mais nem menos.
+PSU_DESEMPREGO = (
+    "O que a lei preve agora e a MAJORACAO POR DESEMPREGO da prestacao social unica "
+    "(PSU), art. 27.o do Decreto-Lei n.o 166/2026. Condicoes: o requerente ou titular da "
+    "PSU, ou elemento do seu agregado familiar, tem de ser beneficiario do regime geral de "
+    "seguranca social e estar em desemprego involuntario, sem direito ao subsidio de "
+    "desemprego por nao ter cumprido o prazo de garantia ou por ter esgotado os periodos "
+    "de concessao (n.o 1); e, se nao houve atribuicao previa de subsidio de desemprego, "
+    "tem de ter cumprido 120 dias de trabalho por conta de outrem, com registo de "
+    "remuneracoes, nos 12 meses imediatamente anteriores a data do desemprego (n.o 3). A "
+    "majoracao e uma por agregado familiar e corresponde a diferenca entre 80 % do IAS e o "
+    "montante global da PSU (n.o 1): nao existe quando esse montante ja e igual ou "
+    "superior a 80 % do IAS (n.o 2). So e concedida durante os primeiros seis meses de "
+    "atribuicao da PSU (n.o 4). Este motor nao calcula a PSU nem sabe se tem direito a "
+    "ela: va a Seguranca Social.")
+
+RECUSA_SOCIAL_REVOGADO = (
+    "condicao_de_recursos",
+    RECUSAS_POR_CHAVE["condicao_de_recursos"][1],
+    SOCIAL_REVOGADO + PSU_DESEMPREGO,
+    "62.o al. j) do Decreto-Lei n.o 166/2026")
+
+
 # ----------------------------------------------------------------------- motor
 
 # Todas as chaves que o motor le num caso. Uma chave fora desta lista e um erro.
@@ -511,9 +548,13 @@ def analisar(caso, const=None, hoje=None):
                       "e %s. Os montantes mostrados podem estar errados - actualize o "
                       "programa ou confirme na Seguranca Social." % (ano_const, outro_ano))
 
+    social_revogado = data_desemprego is not None and data_desemprego >= FIM_SUBSIDIO_SOCIAL
+
     for chave in sorted(factos):
         if factos[chave]:
             r = RECUSAS_POR_CHAVE[chave]
+            if social_revogado and chave == "condicao_de_recursos":
+                r = RECUSA_SOCIAL_REVOGADO
             recusas.append({"chave": r[0], "facto": r[1], "porque": r[2], "artigo": r[3]})
 
     out = {"algorithm_version": ALGORITHM_VERSION,
@@ -529,7 +570,8 @@ def analisar(caso, const=None, hoje=None):
             "que os factos indicados caem fora do regime que tem verificado. Cada recusa "
             "cita o artigo que a obriga. Contacte a Seguranca Social (300 502 502) ou o "
             "seu centro de emprego.")
-        if any(r["chave"] == "condicao_de_recursos" for r in recusas):
+        # O limiar do art. 24.o n.o 2 so e indicativo enquanto o artigo existe.
+        if not social_revogado and any(r["chave"] == "condicao_de_recursos" for r in recusas):
             out["indicativo_condicao_de_recursos"] = (
                 "A titulo meramente indicativo: o art. 24.o n.o 2 fixa o limiar em 80 %% "
                 "do IAS, ou seja %.2f EUR por mes de rendimento do agregado - MAS a "
@@ -549,6 +591,13 @@ def analisar(caso, const=None, hoje=None):
         "nota": "360 dias de trabalho por conta de outrem com registo de remuneracoes "
                 "nos 24 meses imediatamente anteriores a data do desemprego.",
     }
+    if not cumpre and social_revogado:
+        out["estado"] = "NAO_CUMPRE_PRAZO_DE_GARANTIA"
+        out["o_que_isto_significa"] = (
+            "Com %d dias nos ultimos 24 meses NAO cumpre o prazo de garantia de 360 dias "
+            "do art. 22.o n.o 1, pelo que nao ha direito ao subsidio de desemprego. "
+            "NAO PARE AQUI. ATENCAO: " % dias + SOCIAL_REVOGADO + PSU_DESEMPREGO)
+        return _rodape(out)
     if not cumpre:
         out["estado"] = "NAO_CUMPRE_PRAZO_DE_GARANTIA"
         out["o_que_isto_significa"] = (
@@ -813,7 +862,9 @@ def main(argv=None):
                         "--recusas). Ex.: --facto trabalhador_independente")
     p.add_argument("--data-desemprego", metavar="AAAA-MM-DD",
                    help="data do desemprego. Opcional: serve para avisar quando o IAS e "
-                        "a RMMG deste programa sao de outro ano")
+                        "a RMMG deste programa sao de outro ano e, a partir de "
+                        "2026-12-31, para dizer que o subsidio social de desemprego foi "
+                        "revogado (Decreto-Lei n.o 166/2026)")
     p.add_argument("--idade", type=int, help="idade a data do desemprego")
     p.add_argument("--dias-trabalho-24m", type=int,
                    help="dias de trabalho por conta de outrem com registo de "
